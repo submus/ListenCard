@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apple Music Discord</title>
+<meta name="description" content="A small Mac and Windows app that shows the song you're playing in Apple Music on your Discord profile.">
+<meta property="og:title" content="Apple Music Discord">
+<meta property="og:description" content="Show the song you're playing in Apple Music on your Discord profile. For Mac and Windows.">
+<meta name="theme-color" content="#7a4df0">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Album covers for the sample songs -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff8a5c"/><stop offset="1" stop-color="#ffd84a"/></linearGradient>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#12304f"/><stop offset="1" stop-color="#1f6f86"/></linearGradient>
+    <linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f7b6c8"/><stop offset="1" stop-color="#fde3d3"/></linearGradient>
+    <symbol id="cover-0" viewBox="0 0 200 200">
+      <path fill="url(#sky1)" d="M0 0h200v200H0z"/>
+      <circle cx="128" cy="92" r="40" fill="#fff3c4"/>
+      <path fill="#e8604f" d="M0 122c34-30 62-26 92-4s70 16 108-16v98H0z"/>
+      <path fill="#a8326a" d="M0 150c44-22 78 6 112 4s60-26 88-22v68H0z"/>
+      <path fill="#4b1a5e" d="M0 178c50-20 96 8 200-14v36H0z"/>
+      <path fill="#2c0f3f" d="M38 182V112h4v70zM40 106c-14-8-26-4-30 6 12-4 20-4 30 0 10-6 20-6 30 0-4-12-16-16-30-6zM40 106c-4-14-14-18-24-14 10 2 18 6 24 14 4-10 12-14 24-14-10-6-20 0-24 14z"/>
+    </symbol>
+    <symbol id="cover-1" viewBox="0 0 200 200">
+      <path fill="url(#sky2)" d="M0 0h200v200H0z"/>
+      <circle cx="56" cy="50" r="22" fill="#f4f1d8"/><circle cx="66" cy="44" r="20" fill="#163a59"/>
+      <path fill="#2a8a99" d="M0 132q25-14 50 0t50 0 50 0 50 0v68H0z"/>
+      <path fill="#f4f1d8" d="M124 116V50l40 62z"/><path fill="#ff7d6b" d="M118 114V64l-28 50z"/>
+      <path fill="#0b2036" d="M82 122h92l-14 20H98z"/>
+      <path fill="#1a6478" d="M0 150q25-14 50 0t50 0 50 0 50 0v50H0z"/>
+      <path fill="#0f4358" d="M0 172q25-12 50 0t50 0 50 0 50 0v28H0z"/>
+    </symbol>
+    <symbol id="cover-2" viewBox="0 0 200 200">
+      <path fill="url(#sky3)" d="M0 0h200v200H0z"/>
+      <path fill="#e58aa6" d="M18 200V84h46v116zM140 200V66h44v134z"/>
+      <path fill="#b84a78" d="M56 200V48h52v152zM104 200v-90h48v90z"/>
+      <path fill="#8b2f60" d="M94 200V48h14v152zM140 200v-90h12v90z"/>
+      <path fill="#ffe9a8" d="M64 62h9v12h-9zM80 62h9v12h-9zM64 86h9v12h-9zM80 110h9v12h-9zM64 134h9v12h-9zM80 134h9v12h-9zM112 124h9v12h-9zM126 124h9v12h-9zM126 148h9v12h-9zM28 100h9v12h-9zM44 124h9v12h-9zM160 84h9v12h-9zM160 108h9v12h-9z"/>
+      <path fill="#4a1840" d="M0 184h200v16H0z"/>
+    </symbol>
+    <symbol id="note" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="22" fill="#7a4df0"/><g fill="#fff"><ellipse cx="33" cy="69" rx="11" ry="9"/><ellipse cx="65" cy="63" rx="11" ry="9"/><path d="M37 28 76 20V63H69V35.400L44 40.600V69H37Z"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="top">
+  <header>
+    <a class="brand" href="#top" id="top"><svg aria-hidden="true"><use href="#note"/></svg>Apple Music Discord</a>
+    <nav aria-label="Main">
+      <a href="#download">Download</a>
+      <a href="#install">Install</a>
+      <a href="#questions">Questions</a>
+      <a href="https://github.com/submus/apple-music-discord">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="hero">
+    <div class="pitch">
+      <h1>Show your Apple Music song on Discord</h1>
+      <p>Play a song in Apple Music and it appears on your Discord profile, with the artist, album art and a progress bar. It's a small, free app for Mac and Windows.</p>
+      <div class="actions">
+        <a class="button main" href="#download">Download for Mac</a>
+        <a class="button" href="https://github.com/submus/apple-music-discord/releases/latest/download/Apple-Music-Discord-Windows.exe">Download for Windows</a>
+      </div>
+    </div>
+
+    <div class="scene">
+      <svg class="record" viewBox="0 0 600 600" aria-hidden="true">
+        <circle cx="300" cy="300" r="300" fill="#6437dc"/>
+        <g fill="none" stroke="#7a4df0" stroke-width="3"><circle cx="300" cy="300" r="272"/><circle cx="300" cy="300" r="240"/><circle cx="300" cy="300" r="208"/><circle cx="300" cy="300" r="176"/><circle cx="300" cy="300" r="144"/></g>
+        <path d="M300 300 92 84A300 300 0 0 1 206 15z" fill="#8a62f5" opacity=".55"/>
+        <circle cx="300" cy="300" r="100" fill="#ffd84a"/><circle cx="300" cy="300" r="14" fill="#7a4df0"/>
+      </svg>
+
+      <figure class="window">
+        <figcaption>The app on your computer</figcaption>
+        <div class="now">
+          <svg class="cover" aria-hidden="true"><use href="#cover-0"/></svg>
+          <div>
+            <b data-song="title">Last Train to Summer</b>
+            <span data-song="artist">Paper Lanterns</span>
+            <div class="bar"><i></i></div>
+          </div>
+        </div>
+        <p>✓ Showing on your Discord profile</p>
+      </figure>
+
+      <figure class="card">
+        <figcaption>What your friends see on Discord</figcaption>
+        <small>Listening to Apple Music</small>
+        <div class="now">
+          <div class="art"><svg class="cover" aria-hidden="true"><use href="#cover-0"/></svg><svg class="badge" aria-hidden="true"><use href="#note"/></svg></div>
+          <div>
+            <b data-song="title">Last Train to Summer</b>
+            <span data-song="artist">Paper Lanterns</span>
+            <span data-song="album">Golden Hour</span>
+          </div>
+        </div>
+        <div class="time"><span id="played">1:05</span><div class="bar"><i></i></div><span id="length">3:20</span></div>
+        <div class="pair"><span>Play on Apple Music</span><span>Find on Spotify</span></div>
+      </figure>
+
+      <div class="next"><button id="next" type="button" hidden>Play the next song</button><small>These songs are made up.</small></div>
+    </div>
+  </main>
+</div>
+
+<section id="download" class="download">
+  <div class="wrap">
+    <h2>Download</h2>
+    <p class="lead">You also need the Apple Music app and the Discord desktop app on the same computer.</p>
+    <div class="files">
+      <a href="https://github.com/submus/apple-music-discord/releases/latest/download/Apple-Music-Discord-Mac-Apple-silicon.zip">
+        <h3>Mac with Apple silicon</h3><p>M1 or newer</p><span>Download .zip</span></a>
+      <a href="https://github.com/submus/apple-music-discord/releases/latest/download/Apple-Music-Discord-Mac-Intel.zip">
+        <h3>Mac with Intel</h3><p>Most Macs from before late 2020</p><span>Download .zip</span></a>
+      <a href="https://github.com/submus/apple-music-discord/releases/latest/download/Apple-Music-Discord-Windows.exe">
+        <h3>Windows</h3><p>New, and not yet tested with real music</p><span>Download .exe</span></a>
+    </div>
+    <div class="notes">
+      <p><b>Not sure which Mac you have?</b> Open the Apple menu and choose About This Mac. If the chip's name starts with Apple M, pick Apple silicon.</p>
+      <p><b>Homebrew is planned.</b> You can't install the app with <code>brew</code> yet. Use the downloads above for now.</p>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="install">
+  <div class="wrap">
+    <h2>Install it in a few minutes</h2>
+    <p class="lead">Your computer will warn you the first time, because the app isn't signed with a paid developer certificate. These steps get you past that.</p>
+    <div class="two">
+      <div>
+        <h3>On a Mac</h3>
+        <ol>
+          <li>Unzip the file and move the app to your Applications folder.</li>
+          <li>Open it, then close the warning.</li>
+          <li>Go to System Settings &gt; Privacy &amp; Security and press <b>Open Anyway</b>.</li>
+          <li>Allow the app to control Music when it asks.</li>
+          <li>Play a song in Apple Music with Discord open.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>On Windows</h3>
+        <ol>
+          <li>Open the file.</li>
+          <li>If Windows shows a warning, press <b>More info</b>, then <b>Run anyway</b>.</li>
+          <li>Play a song in Apple Music with Discord open.</li>
+        </ol>
+        <p class="tip"><b>Song not showing?</b> Check that activity sharing is turned on in Discord's settings.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="questions" class="questions">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <dl>
+      <div><dt>Does it show songs from my phone?</dt><dd>No. It only sees songs playing in the Apple Music app on the same computer.</dd></div>
+      <div><dt>Why can't I see the two buttons on my card?</dt><dd>Discord only shows them to other people. Ask a friend to look at your profile.</dd></div>
+      <div><dt>Do I need to sign in?</dt><dd>No. The app uses the Apple Music and Discord apps you already have open.</dd></div>
+      <div><dt>What does it send?</dt><dd>Your current song goes to Discord. The title, artist and album also go to Apple's public iTunes search, to find the album art and links.</dd></div>
+      <div><dt>How do I stop it?</dt><dd>Turn off sharing in the app's window, or quit from the purple note icon in the menu bar, or near the clock on Windows. Closing the window leaves it running.</dd></div>
+      <div><dt>Can it start by itself?</dt><dd>Yes. Turn on Start at login in the app's window.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><h2>See how it works</h2><p>The code is on GitHub. You can also report a problem there.</p></div>
+    <a class="button main" href="https://github.com/submus/apple-music-discord">Visit the GitHub repo</a>
+    <p class="legal">Apple Music Discord is not made by Apple, Discord or Spotify.</p>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
