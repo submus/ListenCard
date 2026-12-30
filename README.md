@@ -26,7 +26,11 @@ not signed with a paid developer certificate:
 It only sees songs playing in the Apple Music app on the same computer, not on
 your phone.
 
-To find album art, the app sends the song title, artist and album to Apple's
+On the card, the title, artist and album art open Apple Music. Other people also see
+two buttons, Play on Apple Music and Find on Spotify. Discord does not show you the
+buttons on your own card, so ask a friend to check them.
+
+To find album art and links, the app sends the song title, artist and album to Apple's
 public iTunes search. It tries your computer's region first, then the US and Japan.
 
 ## Use the terminal command instead
@@ -56,7 +60,7 @@ either this or the app, because only one copy runs at a time.
 | `sources/applescript.py` | `AppleScriptSource`: asks Music on a Mac for the current song |
 | `sources/windows.py` | `WindowsMediaSource`: asks Windows what Apple Music is playing |
 | `sources/notifications.py` | `NotificationSource`: hears when Music on a Mac changes song |
-| `artwork.py` | `ArtworkFinder`: finds album art and a song link |
+| `artwork.py` | `ArtworkFinder`: finds album art and links |
 | `discord.py` | `DiscordStatus`: sets and clears the status |
 | `app.py` | `App`: keeps Discord the same as Music |
 | `config.py` | `Config`: remembers the Application ID |
