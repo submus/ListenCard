@@ -12,9 +12,11 @@ It is not made by Apple or Discord.
 3. Play a song in the Apple Music app, with the Discord desktop app open and
    activity sharing turned on in Discord's settings.
 
-The app has no window. It is a purple note icon in the menu bar on a Mac, or near
-the clock on Windows (right-click it). Its menu shows the current song and lets
-you turn sharing off, start the app at login, or quit.
+A small window shows the current song and whether it is on your Discord profile.
+There you can also turn sharing off, or make the app start at login. Closing the
+window does not stop the app. It keeps running behind the purple note icon in the
+menu bar on a Mac, or near the clock on Windows. Use that icon to open the window
+again or to quit.
 
 **The first time you open it, your computer will warn you**, because the app is
 not signed with a paid developer certificate:
@@ -64,7 +66,9 @@ either this or the app, because only one copy runs at a time.
 | `discord.py` | `DiscordStatus`: sets and clears the status |
 | `app.py` | `App`: keeps Discord the same as Music |
 | `config.py` | `Config`: remembers the Application ID |
-| `tray.py` | `TrayApp`: the icon and its menu |
+| `status.py` | `Status`: what the app is doing now |
+| `tray.py` | `TrayApp`: the icon and its menu, and `Worker`: runs `App` in the background |
+| `window.py` | `StatusWindow`: the small window |
 | `icon.py` | Draws the icon |
 | `autostart.py` | Starts the app at login, on Mac and Windows |
 | `login.py` | `LoginItem`: the `--login` option of the command |
