@@ -5,9 +5,10 @@ import time
 from dataclasses import replace
 from typing import Callable
 
-from .artwork import ArtworkFinder
+from .artwork import Artwork, ArtworkFinder
 from .discord import DiscordStatus, DiscordUnavailable
 from .sources import NotificationSource, SourceError, create_player
+from .status import Status
 from .track import Track
 
 
@@ -21,12 +22,12 @@ class App:
 
     def __init__(self, discord: DiscordStatus, player=None,
                  artwork: ArtworkFinder | None = None, clock=time.monotonic,
-                 on_message: Callable[[str], None] | None = None):
+                 on_status: Callable[[Status], None] | None = None):
         self._discord = discord
         self._player = player or create_player()
         self._artwork = artwork or ArtworkFinder()
         self._clock = clock
-        self._on_message = on_message or (lambda text: print(text, flush=True))
+        self._on_status = on_status or self._print
         self._sharing = True
         self._last_heard: Track | None = None  # from the latest notification
         self._shown: Track | None = None       # what Discord has now
@@ -34,7 +35,7 @@ class App:
         self._next_check = 0.0
         self._next_send = 0.0
         self._next_refresh = 0.0
-        self._message = ""
+        self._printed = ""
 
     def run(self) -> None:
         """Run in the terminal until Ctrl+C."""
@@ -75,7 +76,8 @@ class App:
         if not self._sharing:
             return Track("off"), "Sharing is off."
         try:
-            return self._player.read(), "Nothing playing."
+            track = self._player.read()
+            return track, "Paused." if track.state == "paused" else "Nothing playing."
         except SourceError as error:
             # Use the notification instead. It has no position, so no progress bar.
             if self._last_heard is not None:
@@ -83,6 +85,7 @@ class App:
             return Track("unknown"), f"Could not read the song: {error}"
 
     def _sync(self, track: Track, idle: str) -> None:
+        artwork = Artwork()
         try:
             if track.is_playing:
                 started = self._clock() - (track.position or 0)
@@ -96,18 +99,21 @@ class App:
                 self._discord.show(track, artwork)
                 self._shown, self._started = track, started
                 self._next_refresh = self._clock() + self.REFRESH_EVERY
-                self._say(f"Showing: {track.title} by {track.artist}")
+                self._on_status(Status(f"Showing: {track.title} by {track.artist}",
+                                       track, artwork, on_discord=True))
             else:
                 if self._shown is None:
-                    self._say(idle)
+                    self._on_status(Status(idle))
                     return
                 self._discord.clear()
                 self._shown = None
-                self._say(idle)
+                self._on_status(Status(idle))
             self._next_send = self._clock() + self.SEND_GAP
         except DiscordUnavailable as error:
             self._shown = None
-            self._say(f"Waiting for the Discord desktop app... ({error})")
+            self._on_status(Status("Waiting for the Discord desktop app...",
+                                   track if track.is_playing else None, artwork,
+                                   detail=str(error)))
 
     def _is_shown(self, track: Track, started: float) -> bool:
         shown = self._shown
@@ -119,7 +125,8 @@ class App:
         return (shown.position is not None
                 and abs(started - self._started) <= self.SEEK_TOLERANCE)
 
-    def _say(self, message: str) -> None:
-        if message != self._message:
-            self._message = message
-            self._on_message(message)
+    def _print(self, status: Status) -> None:
+        text = f"{status.message} ({status.detail})" if status.detail else status.message
+        if text != self._printed:
+            self._printed = text
+            print(text, flush=True)
