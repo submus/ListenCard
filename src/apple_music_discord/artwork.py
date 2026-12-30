@@ -17,7 +17,9 @@ from .track import Track
 @dataclass(frozen=True)
 class Artwork:
     image: str | None = None
-    link: str | None = None
+    link: str | None = None         # the song, or its album if the song was not found
+    artist_link: str | None = None
+    album_link: str | None = None
 
 
 def user_region() -> str | None:
@@ -37,7 +39,7 @@ def user_region() -> str | None:
 
 
 class ArtworkFinder:
-    """Looks up album art and a song link with Apple's public search."""
+    """Looks up album art and links with Apple's public search."""
 
     URL = "https://itunes.apple.com/search"
     # Each country has its own catalog, and some releases are only in Japan's.
@@ -118,8 +120,13 @@ class ArtworkFinder:
         if best is None:
             return Artwork()
         image = best.get("artworkUrl100")
-        return Artwork(image and image.replace("100x100", "512x512"),
-                       best.get("trackViewUrl") or best.get("collectionViewUrl"))
+        album_link = best.get("collectionViewUrl")
+        return Artwork(
+            image and image.replace("100x100", "1024x1024"),
+            best.get("trackViewUrl") or album_link,
+            best.get("artistViewUrl"),
+            # With a song, this link has ?i=... and would open that song instead.
+            album_link and album_link.split("?")[0])
 
     @classmethod
     def _plain(cls, text: str | None) -> str:

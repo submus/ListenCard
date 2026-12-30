@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+import urllib.parse
 
 from pypresence import Presence
 from pypresence.exceptions import InvalidID, PyPresenceException, ServerError
@@ -22,6 +23,13 @@ class BadClientID(Exception):
 class DiscordStatus:
     """Sets and clears the "Listening to" status in the Discord desktop app."""
 
+    # The icon of Apple's own Music app, from its App Store page.
+    ICON = ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ef/cf/1e/"
+            "efcf1ef2-c20a-0363-c9eb-4f1de6bad7ec/"
+            "musicValkyrie-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg")
+    MAX_LINK = 256         # characters Discord takes for a link on text or a picture
+    MAX_BUTTON_LINK = 512
+
     def __init__(self, client_id: str):
         self._client_id = client_id
         self._rpc: Presence | None = None
@@ -35,10 +43,15 @@ class DiscordStatus:
             activity_type=ActivityType.LISTENING,
             status_display_type=StatusDisplayType.DETAILS,
             details=self._fit(track.title),
-            details_url=artwork.link,
+            details_url=self._link(artwork.link),
             state=self._fit(track.artist),
-            large_image=artwork.image,
+            state_url=self._link(artwork.artist_link),
+            large_image=artwork.image or self.ICON,
             large_text=self._fit(track.album),
+            large_url=self._link(artwork.album_link),
+            small_image=self.ICON if artwork.image else None,
+            small_text="Apple Music" if artwork.image else None,
+            buttons=self._buttons(track, artwork),
             start=start,
             end=end,
         ))
@@ -79,6 +92,19 @@ class DiscordStatus:
         except (PyPresenceException, OSError, ValueError) as error:
             self.close()
             raise DiscordUnavailable(str(error))
+
+    @classmethod
+    def _buttons(cls, track: Track, artwork: Artwork) -> list[dict] | None:
+        """Up to two buttons. Discord shows them to other people, not to you."""
+        words = urllib.parse.quote(f"{track.title} {track.artist or ''}".strip(), safe="")
+        buttons = [("Play on Apple Music", artwork.link),
+                   ("Find on Spotify", f"https://open.spotify.com/search/{words}")]
+        return [{"label": label, "url": url} for label, url in buttons
+                if url and len(url) <= cls.MAX_BUTTON_LINK] or None
+
+    @classmethod
+    def _link(cls, url: str | None) -> str | None:
+        return url if url and len(url) <= cls.MAX_LINK else None
 
     @staticmethod
     def _fit(text: str | None) -> str | None:

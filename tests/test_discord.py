@@ -165,6 +165,33 @@ class DiscordStatusTests(unittest.TestCase):
         self.assertAlmostEqual(times["start"], time.time() - 10, delta=3)
         self.assertIsNone(fake.activities[1])
 
+    def test_card_has_links_buttons_and_icon(self):
+        fake, status = self.start(), DiscordStatus("1" * 18)
+        status.show(SONG, Artwork("https://img", "https://song", "https://artist",
+                                  "https://album"))
+        status.show(SONG, Artwork())
+        status.close()
+        full, bare = fake.activities
+        self.assertEqual((full["details_url"], full["state_url"]),
+                         ("https://song", "https://artist"))
+        self.assertEqual(full["assets"], {
+            "large_image": "https://img", "large_text": SONG.album,
+            "large_url": "https://album",
+            "small_image": DiscordStatus.ICON, "small_text": "Apple Music"})
+        self.assertEqual(full["buttons"], [
+            {"label": "Play on Apple Music", "url": "https://song"},
+            {"label": "Find on Spotify", "url": "https://open.spotify.com/search/"
+                                                "Fine%20China%20Future%20%26%20Juice%20WRLD"}])
+        # Nothing found: the icon takes the place of the art.
+        self.assertEqual(bare["assets"], {"large_image": DiscordStatus.ICON,
+                                          "large_text": SONG.album})
+        self.assertEqual([b["label"] for b in bare["buttons"]], ["Find on Spotify"])
+
+    def test_leaves_out_links_that_are_too_long(self):
+        self.assertIsNone(DiscordStatus._link("https://" + "a" * 256))
+        song = Track("playing", "歌" * 100, "Someone")
+        self.assertIsNone(DiscordStatus._buttons(song, Artwork()))
+
     def test_reconnects_after_discord_restarts(self):
         status = DiscordStatus("1" * 18)
         with self.assertRaises(DiscordUnavailable):
@@ -273,12 +300,14 @@ class ArtworkTests(unittest.TestCase):
          "artworkUrl100": "https://a/100x100bb.jpg"},
         {"trackName": "Fine China", "artistName": "Future & Juice WRLD",
          "collectionName": "WRLD ON DRUGS", "artworkUrl100": "https://b/100x100bb.jpg",
-         "trackViewUrl": "https://song"},
+         "trackViewUrl": "https://album?i=1", "artistViewUrl": "https://artist",
+         "collectionViewUrl": "https://album?i=1"},
     ]
 
     def test_prefers_the_same_album(self):
         self.assertEqual(ArtworkFinder.choose(SONG, self.RESULTS),
-                         Artwork("https://b/512x512bb.jpg", "https://song"))
+                         Artwork("https://b/1024x1024bb.jpg", "https://album?i=1",
+                                 "https://artist", "https://album"))
 
     def test_ignores_guests_and_ep_in_names(self):
         song = Track("playing", "HAPPY (feat. chelmico)", "AAAMYYY", "THANKS EP - EP")
@@ -293,7 +322,7 @@ class ArtworkTests(unittest.TestCase):
                  "artworkUrl100": "art", "collectionViewUrl": "link"}
         finder = ArtworkFinder("us")
         with mock.patch.object(finder, "_search", side_effect=[[], [], [], [album]]) as search:
-            self.assertEqual(finder.find(song), Artwork("art", "link"))
+            self.assertEqual(finder.find(song), Artwork("art", "link", None, "link"))
             finder.find(song)
         self.assertEqual([call.args for call in search.call_args_list], [
             ("HAPPY AAAMYYY", "song", "US"), ("HAPPY AAAMYYY", "song", "JP"),
