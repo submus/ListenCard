@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 
 from pypresence import Presence
@@ -53,7 +54,9 @@ class DiscordStatus:
         try:
             if rpc.sock_writer is not None:
                 rpc.sock_writer.close()
-                rpc.loop.run_until_complete(rpc.sock_writer.wait_closed())
+                # On Windows this is a plain transport, which has no wait_closed.
+                closed = getattr(rpc.sock_writer, "wait_closed", None)
+                rpc.loop.run_until_complete(closed() if closed else asyncio.sleep(0.05))
         except OSError:
             pass
         finally:

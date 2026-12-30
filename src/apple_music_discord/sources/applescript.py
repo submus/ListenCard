@@ -3,10 +3,7 @@ from __future__ import annotations
 import subprocess
 
 from ..track import Track
-
-
-class SourceError(Exception):
-    """Music could not tell us the current song."""
+from .base import SourceError
 
 
 class AppleScriptSource:
@@ -32,6 +29,8 @@ end tell
                                  timeout=self.TIMEOUT)
         except subprocess.TimeoutExpired:
             raise SourceError(f"Music did not answer within {self.TIMEOUT} seconds")
+        if "-1743" in run.stderr:  # the person pressed Don't Allow
+            raise SourceError("allow it in System Settings > Privacy & Security > Automation")
         if run.returncode:
             raise SourceError(run.stderr.strip())
         return self.parse(run.stdout)

@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import json
 import re
+import ssl
+import sys
 import unicodedata
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+
+import certifi
 
 from .track import Track
 
@@ -16,13 +20,20 @@ class Artwork:
     link: str | None = None
 
 
-def mac_region() -> str | None:
-    """The two-letter country set on this Mac, such as US."""
-    try:
+def user_region() -> str | None:
+    """The two-letter country set on this computer, such as US."""
+    if sys.platform == "darwin":
         from Foundation import NSLocale
-    except ImportError:
-        return None
-    return NSLocale.currentLocale().countryCode()
+
+        return NSLocale.currentLocale().countryCode()
+    if sys.platform == "win32":
+        import ctypes
+
+        name = ctypes.create_unicode_buffer(16)
+        ctypes.windll.kernel32.GetUserDefaultGeoName(name, len(name))
+        # This can also be a number, for a region that is not a country.
+        return name.value if len(name.value) == 2 else None
+    return None
 
 
 class ArtworkFinder:
@@ -40,6 +51,9 @@ class ArtworkFinder:
         self._stores = list(dict.fromkeys(
             store.upper() for store in (region, *self.OTHER_STORES) if store))
         self._found: dict[tuple, Artwork] = {}
+        # A packaged app cannot rely on finding the certificates of the system.
+        self._ssl = ssl.create_default_context()
+        self._ssl.load_verify_locations(certifi.where())
 
     def find(self, track: Track) -> Artwork:
         """Return the artwork, or an empty Artwork if there is none."""
@@ -71,7 +85,8 @@ class ArtworkFinder:
     def _search(self, term: str, entity: str, store: str) -> list[dict]:
         query = urllib.parse.urlencode({"term": term, "media": "music", "entity": entity,
                                         "country": store, "limit": 25})
-        with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5) as reply:
+        with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5,
+                                    context=self._ssl) as reply:
             return json.load(reply).get("results", [])
 
     @classmethod

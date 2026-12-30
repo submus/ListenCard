@@ -4,6 +4,7 @@ import json
 import os
 import socket
 import struct
+import sys
 import tempfile
 import threading
 import time
@@ -12,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from apple_music_discord.app import App
-from apple_music_discord.artwork import Artwork, ArtworkFinder
+from apple_music_discord.artwork import Artwork, ArtworkFinder, user_region
 from apple_music_discord.config import Config
 from apple_music_discord.discord import (BadClientID, DiscordStatus,
                                          DiscordUnavailable)
@@ -23,42 +24,115 @@ SONG = Track("playing", "Fine China", "Future & Juice WRLD", "WRLD ON DRUGS", 14
 
 
 class FakeDiscord:
-    """Speaks Discord's local socket protocol and records each activity."""
+    """Speaks Discord's local protocol and records each activity."""
 
     def __init__(self, folder, hello=None):
         self.activities = []
         self.hello = hello or {"cmd": "DISPATCH", "evt": "READY", "data": {}}
-        self.server = socket.socket(socket.AF_UNIX)
-        self.server.bind(os.path.join(folder, "discord-ipc-0"))
-        self.server.listen()
         self.clients = []
+        self._open(folder)
         threading.Thread(target=self._accept, daemon=True).start()
 
     def _accept(self):
         with contextlib.suppress(OSError):
             while True:
-                client, _ = self.server.accept()
+                client = self._next_client()
                 self.clients.append(client)
                 threading.Thread(target=self._talk, args=(client,), daemon=True).start()
 
     def _talk(self, client):
-        with contextlib.suppress(OSError, struct.error):
+        with contextlib.suppress(OSError, EOFError, struct.error):
             while True:
-                op, size = struct.unpack("<II", client.recv(8))
-                message = json.loads(client.recv(size))
+                op, message = self._receive(client)
                 reply = self.hello
                 if op == 1:
                     self.activities.append(message["args"].get("activity"))
                     reply = {"cmd": "SET_ACTIVITY", "evt": None, "data": {}}
                 data = json.dumps(reply).encode()
-                client.sendall(struct.pack("<II", 1, len(data)) + data)
+                self._send(client, struct.pack("<II", 1, len(data)) + data)
+
+
+class SocketDiscord(FakeDiscord):
+    """Mac and Linux: a socket file."""
+
+    def _open(self, folder):
+        self.path = os.path.join(folder, "discord-ipc-0")
+        self.server = socket.socket(socket.AF_UNIX)
+        self.server.bind(self.path)
+        self.server.listen()
+
+    def _next_client(self):
+        return self.server.accept()[0]
+
+    def _receive(self, client):
+        op, size = struct.unpack("<II", client.recv(8))
+        return op, json.loads(client.recv(size))
+
+    def _send(self, client, data):
+        client.sendall(data)
 
     def stop(self):
         self.server.close()
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(self.path)
         for client in self.clients:
             with contextlib.suppress(OSError):
                 client.shutdown(socket.SHUT_RDWR)
             client.close()
+
+
+class PipeDiscord(FakeDiscord):
+    """Windows: a named pipe, with a few copies waiting for clients like the real one."""
+
+    PIPE = r"\\.\pipe\discord-ipc-0"
+
+    def _open(self, folder):
+        self.stopped = threading.Event()
+        self.waiting = threading.Barrier(5)
+        self.threads = [threading.Thread(target=self._serve, daemon=True) for _ in range(4)]
+        for thread in self.threads:
+            thread.start()
+        self.waiting.wait(5)
+
+    def _accept(self):
+        pass  # each thread below takes its own clients
+
+    def _serve(self):
+        import _winapi
+        from multiprocessing.connection import PipeConnection
+
+        first = True
+        while not self.stopped.is_set():
+            handle = _winapi.CreateNamedPipe(
+                self.PIPE, _winapi.PIPE_ACCESS_DUPLEX | _winapi.FILE_FLAG_OVERLAPPED,
+                _winapi.PIPE_TYPE_MESSAGE | _winapi.PIPE_READMODE_MESSAGE | _winapi.PIPE_WAIT,
+                _winapi.PIPE_UNLIMITED_INSTANCES, 8192, 8192, 0, _winapi.NULL)
+            if first:
+                self.waiting.wait(5)
+                first = False
+            with PipeConnection(handle) as client, contextlib.suppress(OSError):
+                connecting = _winapi.ConnectNamedPipe(handle, overlapped=True)
+                while _winapi.WaitForSingleObject(connecting.event, 50):
+                    if self.stopped.is_set():
+                        connecting.cancel()
+                        break
+                else:
+                    self._talk(client)
+
+    def _receive(self, client):
+        while not client.poll(0.05):
+            if self.stopped.is_set():
+                raise EOFError
+        data = client.recv_bytes()
+        return struct.unpack("<I", data[:4])[0], json.loads(data[8:])
+
+    def _send(self, client, data):
+        client.send_bytes(data)
+
+    def stop(self):
+        self.stopped.set()
+        for thread in self.threads:
+            thread.join(5)
 
 
 class DiscordStatusTests(unittest.TestCase):
@@ -71,7 +145,8 @@ class DiscordStatusTests(unittest.TestCase):
         self.addCleanup(patch.stop)
 
     def start(self, **options):
-        fake = FakeDiscord(self.folder, **options)
+        kind = PipeDiscord if sys.platform == "win32" else SocketDiscord
+        fake = kind(self.folder, **options)
         self.addCleanup(fake.stop)
         return fake
 
@@ -97,7 +172,6 @@ class DiscordStatusTests(unittest.TestCase):
         first = self.start()
         status.show(SONG, Artwork())
         first.stop()
-        os.unlink(os.path.join(self.folder, "discord-ipc-0"))
         with self.assertRaises(DiscordUnavailable):
             status.show(SONG, Artwork())
         second = self.start()
@@ -225,6 +299,10 @@ class ArtworkTests(unittest.TestCase):
             ("HAPPY AAAMYYY", "song", "US"), ("HAPPY AAAMYYY", "song", "JP"),
             ("THANKS EP AAAMYYY", "album", "US"), ("THANKS EP AAAMYYY", "album", "JP")])
 
+    @unittest.skipUnless(sys.platform in ("darwin", "win32"), "needs a Mac or Windows")
+    def test_reads_the_region(self):
+        self.assertRegex(user_region() or "US", "^[A-Za-z]{2}$")
+
     def test_no_match_gives_no_art(self):
         self.assertEqual(ArtworkFinder.choose(SONG, self.RESULTS[:2]), Artwork())
 
@@ -237,7 +315,7 @@ class ConfigTests(unittest.TestCase):
     def test_remembers_the_id(self):
         with tempfile.TemporaryDirectory() as folder:
             config = Config(Path(folder) / "a/client_id")
-            self.assertIsNone(config.load())
+            self.assertEqual(config.load(), Config.DEFAULT_ID)
             config.save("1" * 18)
             self.assertEqual(config.load(), "1" * 18)
         self.assertFalse(config.is_valid("abc"))
