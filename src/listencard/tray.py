@@ -21,8 +21,8 @@ from .sources import NotificationSource
 from .status import Status
 from .window import StatusWindow
 
-NAME = "Apple Music Discord"
-CHANNEL = "io.github.submus.apple-music-discord"  # how a second copy finds the first
+NAME = "ListenCard"
+CHANNEL = "io.github.submus.listencard"  # how a second copy finds the first
 IS_MAC = sys.platform == "darwin"
 
 

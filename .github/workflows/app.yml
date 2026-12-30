@@ -38,17 +38,17 @@ jobs:
       - name: Start the built app (Mac)
         if: runner.os == 'macOS'
         run: |
-          "dist/Apple Music Discord.app/Contents/MacOS/Apple Music Discord" --self-test
-          codesign --verify --deep --strict "dist/Apple Music Discord.app"
+          "dist/ListenCard.app/Contents/MacOS/ListenCard" --self-test
+          codesign --verify --deep --strict "dist/ListenCard.app"
           mkdir out
-          ditto -c -k --keepParent "dist/Apple Music Discord.app" "out/Apple-Music-Discord-${{ matrix.name }}.zip"
+          ditto -c -k --keepParent "dist/ListenCard.app" "out/ListenCard-${{ matrix.name }}.zip"
       - name: Start the built app (Windows)
         if: runner.os == 'Windows'
         run: |
-          $app = Start-Process "dist/Apple Music Discord.exe" --self-test -Wait -PassThru
+          $app = Start-Process "dist/ListenCard.exe" --self-test -Wait -PassThru
           if ($app.ExitCode -ne 0) { throw "Exit code $($app.ExitCode)" }
           mkdir out
-          copy "dist/Apple Music Discord.exe" "out/Apple-Music-Discord-${{ matrix.name }}.exe"
+          copy "dist/ListenCard.exe" "out/ListenCard-${{ matrix.name }}.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
@@ -73,7 +73,7 @@ jobs:
             echo "$tag already has a release."
             exit
           fi
-          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Apple Music Discord ${tag#v}" \
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "ListenCard ${tag#v}" \
             --notes-file packaging/release-notes.md downloads/*
         env:
           GH_TOKEN: ${{ github.token }}

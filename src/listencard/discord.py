@@ -25,7 +25,7 @@ class DiscordStatus:
 
     TITLE = "Music"  # the card says "Listening to Music"
     # Our own icon, for songs without album art. Discord needs a public link.
-    ICON = "https://raw.githubusercontent.com/submus/apple-music-discord/main/docs/icon.png"
+    ICON = "https://raw.githubusercontent.com/submus/listencard/main/docs/icon.png"
     MAX_LINK = 256         # characters Discord takes for a link on text or a picture
     MAX_BUTTON_LINK = 512
 

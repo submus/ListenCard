@@ -10,10 +10,10 @@ try:
 except ImportError:
     raise unittest.SkipTest('needs pip install ".[app]"')
 
-from apple_music_discord.autostart import AutostartError
-from apple_music_discord.status import Status
-from apple_music_discord.track import Track
-from apple_music_discord.tray import TrayApp, Worker
+from listencard.autostart import AutostartError
+from listencard.status import Status
+from listencard.track import Track
+from listencard.tray import TrayApp, Worker
 
 SONG = Track("playing", "Salt & Light", "Someone", "Album", 200.0, 65.0)
 
@@ -54,7 +54,7 @@ class TrayAppTests(unittest.TestCase):
 
     def test_failed_login_setting_is_unticked_again(self):
         self.login.turn_on.side_effect = AutostartError("move it")
-        with mock.patch("apple_music_discord.tray.show_alert") as alert:
+        with mock.patch("listencard.tray.show_alert") as alert:
             self.window.autostart.click()
         alert.assert_called_once_with("move it")
         self.assertFalse(self.window.autostart.isChecked())

@@ -19,7 +19,7 @@ class SingleInstance:
     """Makes sure only one copy updates Discord at a time."""
 
     def __init__(self, path: Path | None = None):
-        self._path = path or Path.home() / ".config/apple-music-discord/lock"
+        self._path = path or Path.home() / ".config/listencard/lock"
         self._file = None
 
     def acquire(self) -> bool:

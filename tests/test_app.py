@@ -6,10 +6,10 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
-from apple_music_discord.monitor import Monitor
-from apple_music_discord.sources import (AppleScriptSource, NotificationSource,
+from listencard.monitor import Monitor
+from listencard.sources import (AppleScriptSource, NotificationSource,
                                          SourceError, WindowsMediaSource)
-from apple_music_discord.track import Track
+from listencard.track import Track
 
 
 class AppleScriptTests(unittest.TestCase):

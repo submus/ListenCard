@@ -12,14 +12,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from apple_music_discord.app import App
-from apple_music_discord.artwork import Artwork, ArtworkFinder, user_region
-from apple_music_discord.config import Config
-from apple_music_discord.discord import (BadClientID, DiscordStatus,
+from listencard.app import App
+from listencard.artwork import Artwork, ArtworkFinder, user_region
+from listencard.config import Config
+from listencard.discord import (BadClientID, DiscordStatus,
                                          DiscordUnavailable)
-from apple_music_discord.sources import SourceError
-from apple_music_discord.spotify import SpotifyFinder
-from apple_music_discord.track import Track
+from listencard.sources import SourceError
+from listencard.spotify import SpotifyFinder
+from listencard.track import Track
 
 SONG = Track("playing", "Fine China", "Future & Juice WRLD", "WRLD ON DRUGS", 141.0, 10.0)
 

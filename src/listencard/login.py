@@ -15,7 +15,7 @@ class LoginError(Exception):
 class LoginItem:
     """Starts the tool at login, using a macOS launch agent."""
 
-    LABEL = "io.github.submus.apple-music-discord"
+    LABEL = "io.github.submus.listencard"
     # macOS stops background programs from reading these folders.
     PROTECTED = ("Desktop", "Documents", "Downloads")
 
@@ -24,7 +24,7 @@ class LoginItem:
         self._python = python
         self._domain = f"gui/{os.getuid()}"
         self._plist = self._home / f"Library/LaunchAgents/{self.LABEL}.plist"
-        self.log = self._home / "Library/Logs/apple-music-discord.log"
+        self.log = self._home / "Library/Logs/listencard.log"
 
     def turn_on(self) -> None:
         """Start now and at every login."""
@@ -32,7 +32,7 @@ class LoginItem:
             if (self._home / name) in Path(self._python).parents:
                 raise LoginError(
                     f"macOS blocks background programs from your {name} folder. Install the "
-                    "tool in ~/.apple-music-discord instead, as shown in the README.")
+                    "tool in ~/.listencard instead, as shown in the README.")
         self._stop()
         self._plist.parent.mkdir(parents=True, exist_ok=True)
         self.log.parent.mkdir(parents=True, exist_ok=True)
@@ -58,7 +58,7 @@ class LoginItem:
     def _settings(self) -> dict:
         return {
             "Label": self.LABEL,
-            "ProgramArguments": [self._python, "-m", "apple_music_discord"],
+            "ProgramArguments": [self._python, "-m", "listencard"],
             "RunAtLoad": True,
             "KeepAlive": {"SuccessfulExit": False},  # restart only after a failure
             "ThrottleInterval": 60,
