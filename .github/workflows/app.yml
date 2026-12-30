@@ -1,11 +1,12 @@
 name: App
 
-# Tests and builds the app on each system. A tag such as v0.4.0 also makes a
-# draft release with the downloads, to check and publish by hand.
+# Tests and builds the app on each system. A new version number on main also makes
+# a draft release with the downloads, to check and publish by hand.
 on:
   pull_request:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [pyproject.toml]
 
 permissions:
   contents: read
@@ -54,16 +55,25 @@ jobs:
           retention-days: 14
 
   release:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with:
+          path: downloads
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" --draft --generate-notes Apple-Music-Discord-*
+      - run: |
+          tag="v$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag already has a release."
+            exit
+          fi
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Apple Music Discord ${tag#v}" \
+            --notes-file packaging/release-notes.md downloads/*
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
