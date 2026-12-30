@@ -12,25 +12,36 @@ class NotificationSource:
 
     def __init__(self, on_change: Callable[[Track], None]):
         self._on_change = on_change
+        self._observer = None
 
-    def run(self, on_tick: Callable[[], None] = lambda: None) -> None:
-        """Listen until Ctrl+C, calling on_tick about twice a second."""
-        from Foundation import (NSDate, NSDistributedNotificationCenter,
-                                NSOperationQueue, NSRunLoop)
+    def start(self) -> None:
+        """Start listening. Messages arrive while the main run loop runs."""
+        from Foundation import NSDistributedNotificationCenter, NSOperationQueue
 
         def received(note):
             self._on_change(self.parse(note.userInfo() or {}))
 
         center = NSDistributedNotificationCenter.defaultCenter()
-        observer = center.addObserverForName_object_queue_usingBlock_(
+        self._observer = center.addObserverForName_object_queue_usingBlock_(
             self.NAME, None, NSOperationQueue.mainQueue(), received)
+
+    def stop(self) -> None:
+        from Foundation import NSDistributedNotificationCenter
+
+        NSDistributedNotificationCenter.defaultCenter().removeObserver_(self._observer)
+
+    def run(self, on_tick: Callable[[], None] = lambda: None) -> None:
+        """Listen until Ctrl+C, calling on_tick about twice a second."""
+        from Foundation import NSDate, NSRunLoop
+
+        self.start()
         try:
             while True:
                 NSRunLoop.currentRunLoop().runUntilDate_(
                     NSDate.dateWithTimeIntervalSinceNow_(0.5))
                 on_tick()
         finally:
-            center.removeObserver_(observer)
+            self.stop()
 
     @staticmethod
     def parse(info) -> Track:

@@ -4,10 +4,12 @@ import json
 import os
 import socket
 import struct
+import sys
 import tempfile
 import threading
 import time
 import unittest
+from multiprocessing.connection import Listener
 from pathlib import Path
 from unittest import mock
 
@@ -23,41 +25,82 @@ SONG = Track("playing", "Fine China", "Future & Juice WRLD", "WRLD ON DRUGS", 14
 
 
 class FakeDiscord:
-    """Speaks Discord's local socket protocol and records each activity."""
+    """Speaks Discord's local protocol and records each activity."""
 
     def __init__(self, folder, hello=None):
         self.activities = []
         self.hello = hello or {"cmd": "DISPATCH", "evt": "READY", "data": {}}
-        self.server = socket.socket(socket.AF_UNIX)
-        self.server.bind(os.path.join(folder, "discord-ipc-0"))
-        self.server.listen()
         self.clients = []
+        self._open(folder)
         threading.Thread(target=self._accept, daemon=True).start()
 
     def _accept(self):
         with contextlib.suppress(OSError):
             while True:
-                client, _ = self.server.accept()
+                client = self._next_client()
                 self.clients.append(client)
                 threading.Thread(target=self._talk, args=(client,), daemon=True).start()
 
     def _talk(self, client):
-        with contextlib.suppress(OSError, struct.error):
+        with contextlib.suppress(OSError, EOFError, struct.error):
             while True:
-                op, size = struct.unpack("<II", client.recv(8))
-                message = json.loads(client.recv(size))
+                op, message = self._receive(client)
                 reply = self.hello
                 if op == 1:
                     self.activities.append(message["args"].get("activity"))
                     reply = {"cmd": "SET_ACTIVITY", "evt": None, "data": {}}
                 data = json.dumps(reply).encode()
-                client.sendall(struct.pack("<II", 1, len(data)) + data)
+                self._send(client, struct.pack("<II", 1, len(data)) + data)
+
+
+class SocketDiscord(FakeDiscord):
+    """Mac and Linux: a socket file."""
+
+    def _open(self, folder):
+        self.path = os.path.join(folder, "discord-ipc-0")
+        self.server = socket.socket(socket.AF_UNIX)
+        self.server.bind(self.path)
+        self.server.listen()
+
+    def _next_client(self):
+        return self.server.accept()[0]
+
+    def _receive(self, client):
+        op, size = struct.unpack("<II", client.recv(8))
+        return op, json.loads(client.recv(size))
+
+    def _send(self, client, data):
+        client.sendall(data)
+
+    def stop(self):
+        self.server.close()
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(self.path)
+        for client in self.clients:
+            with contextlib.suppress(OSError):
+                client.shutdown(socket.SHUT_RDWR)
+            client.close()
+
+
+class PipeDiscord(FakeDiscord):
+    """Windows: a named pipe."""
+
+    def _open(self, folder):
+        self.server = Listener(r"\\.\pipe\discord-ipc-0", "AF_PIPE")
+
+    def _next_client(self):
+        return self.server.accept()
+
+    def _receive(self, client):
+        data = client.recv_bytes()
+        return struct.unpack("<I", data[:4])[0], json.loads(data[8:])
+
+    def _send(self, client, data):
+        client.send_bytes(data)
 
     def stop(self):
         self.server.close()
         for client in self.clients:
-            with contextlib.suppress(OSError):
-                client.shutdown(socket.SHUT_RDWR)
             client.close()
 
 
@@ -71,7 +114,8 @@ class DiscordStatusTests(unittest.TestCase):
         self.addCleanup(patch.stop)
 
     def start(self, **options):
-        fake = FakeDiscord(self.folder, **options)
+        kind = PipeDiscord if sys.platform == "win32" else SocketDiscord
+        fake = kind(self.folder, **options)
         self.addCleanup(fake.stop)
         return fake
 
@@ -97,7 +141,6 @@ class DiscordStatusTests(unittest.TestCase):
         first = self.start()
         status.show(SONG, Artwork())
         first.stop()
-        os.unlink(os.path.join(self.folder, "discord-ipc-0"))
         with self.assertRaises(DiscordUnavailable):
             status.show(SONG, Artwork())
         second = self.start()
@@ -210,7 +253,7 @@ class ConfigTests(unittest.TestCase):
     def test_remembers_the_id(self):
         with tempfile.TemporaryDirectory() as folder:
             config = Config(Path(folder) / "a/client_id")
-            self.assertIsNone(config.load())
+            self.assertEqual(config.load(), Config.DEFAULT_ID)
             config.save("1" * 18)
             self.assertEqual(config.load(), "1" * 18)
         self.assertFalse(config.is_valid("abc"))

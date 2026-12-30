@@ -1,7 +1,18 @@
 from __future__ import annotations
 
-import fcntl
+import sys
 from pathlib import Path
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _lock(file) -> None:
+        msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+else:
+    import fcntl
+
+    def _lock(file) -> None:
+        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
 class SingleInstance:
@@ -16,7 +27,7 @@ class SingleInstance:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._file = open(self._path, "w")
         try:
-            fcntl.flock(self._file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            _lock(self._file)
         except OSError:
             self.release()
             return False

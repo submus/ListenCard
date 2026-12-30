@@ -1,10 +1,13 @@
 import plistlib
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+from apple_music_discord.autostart import (AutostartError, MacAutostart,
+                                            WindowsAutostart)
 from apple_music_discord.lock import SingleInstance
 from apple_music_discord.login import LoginError, LoginItem
 
@@ -13,6 +16,7 @@ def result(code):
     return subprocess.CompletedProcess([], code, "", "error 5" if code else "")
 
 
+@unittest.skipIf(sys.platform == "win32", "Mac only")
 class LoginItemTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -51,6 +55,32 @@ class LoginItemTests(unittest.TestCase):
         with self.assertRaisesRegex(LoginError, "Downloads"):
             self.item(str(self.home / "Downloads/app/.venv/bin/python")).turn_on()
         self.launchctl.assert_not_called()
+
+
+class AutostartTests(unittest.TestCase):
+    def check(self, item, other):
+        self.assertFalse(item.is_on())
+        item.turn_on()
+        self.assertTrue(item.is_on())
+        self.assertFalse(other.is_on())  # an entry for another copy is not ours
+        item.turn_off()
+        item.turn_off()
+        self.assertFalse(item.is_on())
+
+    def test_mac(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.check(MacAutostart(["/A.app/a"], Path(folder)),
+                       MacAutostart(["/B.app/a"], Path(folder)))
+
+    def test_mac_refuses_a_temporary_location(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(AutostartError, "Applications"):
+                MacAutostart(["/private/AppTranslocation/x/a"], Path(folder)).turn_on()
+
+    @unittest.skipUnless(sys.platform == "win32", "needs Windows")
+    def test_windows(self):
+        self.check(WindowsAutostart(["C:\\A b\\a.exe", "--at-login"], "amd-test"),
+                   WindowsAutostart(["C:\\B\\a.exe", "--at-login"], "amd-test"))
 
 
 class SingleInstanceTests(unittest.TestCase):

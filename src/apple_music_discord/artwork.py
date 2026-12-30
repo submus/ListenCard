@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import ssl
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+
+import certifi
 
 from .track import Track
 
@@ -21,6 +24,9 @@ class ArtworkFinder:
 
     def __init__(self):
         self._found: dict[tuple, Artwork] = {}
+        # A packaged app cannot rely on finding the certificates of the system.
+        self._ssl = ssl.create_default_context()
+        self._ssl.load_verify_locations(certifi.where())
 
     def find(self, track: Track) -> Artwork:
         """Return the artwork, or an empty Artwork if there is none."""
@@ -36,7 +42,8 @@ class ArtworkFinder:
     def _search(self, term: str) -> list[dict]:
         query = urllib.parse.urlencode(
             {"term": term, "media": "music", "entity": "song", "limit": 25})
-        with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5) as reply:
+        with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5,
+                                    context=self._ssl) as reply:
             return json.load(reply).get("results", [])
 
     @classmethod

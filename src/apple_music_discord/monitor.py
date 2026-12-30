@@ -1,28 +1,34 @@
 from __future__ import annotations
 
-from .sources import AppleScriptSource, NotificationSource, SourceError
+import sys
+import time
+
+from .sources import NotificationSource, SourceError, create_player
 from .track import Track
 
 
 class Monitor:
     """Prints what each source reports, so they can be compared."""
 
-    def __init__(self, applescript: AppleScriptSource | None = None):
-        self._applescript = applescript or AppleScriptSource()
-        self._notifications = NotificationSource(self.on_change)
+    def __init__(self, player=None):
+        self._player = player or create_player()
 
     def run(self) -> None:
-        self._print_applescript()
+        self._print_player()
         print("Listening. Play, pause and skip some songs. Ctrl+C stops.", flush=True)
-        self._notifications.run()
+        if sys.platform == "darwin":
+            NotificationSource(self.on_change).run()
+        while True:
+            time.sleep(2)
+            self._print_player()
 
     def on_change(self, track: Track) -> None:
         print(f"[notification] {track}", flush=True)
-        self._print_applescript()
+        self._print_player()
 
-    def _print_applescript(self) -> None:
+    def _print_player(self) -> None:
         try:
-            result = str(self._applescript.read())
+            result = str(self._player.read())
         except SourceError as error:
             result = f"FAILED: {error}"
-        print(f"[applescript ] {result}", flush=True)
+        print(f"[player      ] {result}", flush=True)

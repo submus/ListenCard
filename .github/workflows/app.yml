@@ -1,0 +1,69 @@
+name: App
+
+# Tests and builds the app on each system. A tag such as v0.4.0 also makes a
+# draft release with the downloads, to check and publish by hand.
+on:
+  pull_request:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, name: Mac-Apple-silicon}
+          - {os: macos-15-intel, name: Mac-Intel}
+          - {os: windows-latest, name: Windows}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install ".[app]" "pyinstaller>=6.11,<7"
+      - run: python -m unittest discover tests
+      - run: pyinstaller --noconfirm packaging/app.spec
+      - name: Start the built app (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          "dist/Apple Music Discord.app/Contents/MacOS/Apple Music Discord" --self-test
+          codesign --verify --deep --strict "dist/Apple Music Discord.app"
+          mkdir out
+          ditto -c -k --keepParent "dist/Apple Music Discord.app" "out/Apple-Music-Discord-${{ matrix.name }}.zip"
+      - name: Start the built app (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          $app = Start-Process "dist/Apple Music Discord.exe" --self-test -Wait -PassThru
+          if ($app.ExitCode -ne 0) { throw "Exit code $($app.ExitCode)" }
+          mkdir out
+          copy "dist/Apple Music Discord.exe" "out/Apple-Music-Discord-${{ matrix.name }}.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/*
+          retention-days: 14
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" --draft --generate-notes Apple-Music-Discord-*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
