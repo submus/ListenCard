@@ -29,7 +29,7 @@ class TrayApp:
                               artwork=ArtworkFinder(user_region()),
                               on_message=self._on_message)
         self._autostart = autostart or create_autostart()
-        self._message = "Starting..."
+        self.message = "Starting..."
         self._stopping = threading.Event()
         self._worker = threading.Thread(target=self._work, daemon=True)
         self.failed = False
@@ -53,7 +53,7 @@ class TrayApp:
     def _menu(self) -> pystray.Menu:
         item = pystray.MenuItem
         return pystray.Menu(
-            item(lambda _: self._message, None, enabled=False),
+            item(lambda _: self.message, None, enabled=False),
             pystray.Menu.SEPARATOR,
             item("Show my song on Discord", self._toggle_sharing,
                  checked=lambda _: self._app.sharing),
@@ -98,9 +98,9 @@ class TrayApp:
         self._app.close()
 
     def _on_message(self, message: str) -> None:
-        if message == self._message:
+        if message == self.message:
             return
-        self._message = message if len(message) <= 80 else message[:79] + "…"
+        self.message = message if len(message) <= 80 else message[:79] + "…"
         self._on_main(self._icon.update_menu)
 
     def _toggle_sharing(self) -> None:
@@ -145,7 +145,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog=NAME)
     parser.add_argument("--at-login", action="store_true", help="start without a message")
     parser.add_argument("--self-test", action="store_true",
-                        help="run for a few seconds, then report through the exit code")
+                        help="run for a few seconds with no music, and fail if anything goes wrong")
     args = parser.parse_args()
     lock = SingleInstance()
     if not lock.acquire():
@@ -161,8 +161,8 @@ def main() -> None:
     tray.run(welcome=not (args.at_login or args.self_test),
              seconds=10 if args.self_test else None)
     lock.release()
-    if args.self_test and (tray.failed or tray._message == "Starting..."):
-        sys.exit(f"Self-test failed: {tray._message}")
+    if args.self_test and (tray.failed or tray.message != "Nothing playing."):
+        sys.exit(f"Self-test failed: {tray.message}")
 
 
 if __name__ == "__main__":
