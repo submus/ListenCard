@@ -10,7 +10,7 @@ class Config:
     DEFAULT_ID = "1587731443721830412"
 
     def __init__(self, path: Path | None = None):
-        self._path = path or Path.home() / ".config/apple-music-discord/client_id"
+        self._path = path or Path.home() / ".config/listencard/client_id"
 
     @staticmethod
     def is_valid(client_id: str) -> bool:

@@ -12,13 +12,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from apple_music_discord.app import App
-from apple_music_discord.artwork import Artwork, ArtworkFinder, user_region
-from apple_music_discord.config import Config
-from apple_music_discord.discord import (BadClientID, DiscordStatus,
+from listencard.app import App
+from listencard.artwork import Artwork, ArtworkFinder, user_region
+from listencard.config import Config
+from listencard.discord import (BadClientID, DiscordStatus,
                                          DiscordUnavailable)
-from apple_music_discord.sources import SourceError
-from apple_music_discord.track import Track
+from listencard.sources import SourceError
+from listencard.spotify import SpotifyFinder
+from listencard.track import Track
 
 SONG = Track("playing", "Fine China", "Future & Juice WRLD", "WRLD ON DRUGS", 141.0, 10.0)
 
@@ -176,8 +177,8 @@ class DiscordStatusTests(unittest.TestCase):
                          ("https://song", "https://artist"))
         self.assertEqual(full["assets"], {
             "large_image": "https://img", "large_text": SONG.album,
-            "large_url": "https://album",
-            "small_image": DiscordStatus.ICON, "small_text": "Apple Music"})
+            "large_url": "https://album"})
+        self.assertEqual(full["name"], "Music")
         self.assertEqual(full["buttons"], [
             {"label": "Play on Apple Music", "url": "https://song"},
             {"label": "Find on Spotify", "url": "https://open.spotify.com/search/"
@@ -292,6 +293,32 @@ class AppTests(unittest.TestCase):
         self.assertEqual(self.discord.show.call_count, 2)
 
 
+class SpotifyTests(unittest.TestCase):
+    RIGHT, WRONG = "a" * 22, "b" * 22
+
+    def find(self, *replies):
+        finder = SpotifyFinder(None, ArtworkFinder._plain)
+        with mock.patch.object(finder, "_get", side_effect=replies):
+            return finder.find(SONG)
+
+    def test_skips_another_version(self):
+        ids = [{"spotify_track_ids": [self.WRONG, "not an id", self.RIGHT]}]
+        self.assertEqual(self.find(ids, {"title": "Fine China (Remix)"}, {"title": "Fine China"}),
+                         f"https://open.spotify.com/track/{self.RIGHT}")
+
+    def test_no_link_when_not_found_or_offline(self):
+        self.assertIsNone(self.find([{"spotify_track_ids": []}]))
+        self.assertIsNone(self.find(OSError("offline")))
+        self.assertIsNone(self.find([{"spotify_track_ids": [self.WRONG]}], {"title": "Other"}))
+
+    def test_button_says_play_only_with_the_exact_song(self):
+        def button(artwork):
+            return DiscordStatus._buttons(SONG, artwork)[-1]
+        self.assertEqual(button(Artwork(spotify_link="https://s")),
+                         {"label": "Play on Spotify", "url": "https://s"})
+        self.assertEqual(button(Artwork())["label"], "Find on Spotify")
+
+
 class ArtworkTests(unittest.TestCase):
     RESULTS = [
         {"trackName": "Fine China (Remix)", "artistName": "Future", "artworkUrl100": "no"},
@@ -321,6 +348,7 @@ class ArtworkTests(unittest.TestCase):
         album = {"artistName": "AAAMYYY", "collectionName": "THANKS EP - EP",
                  "artworkUrl100": "art", "collectionViewUrl": "link"}
         finder = ArtworkFinder("us")
+        finder._spotify = mock.Mock(**{"find.return_value": None})
         with mock.patch.object(finder, "_search", side_effect=[[], [], [], [album]]) as search:
             self.assertEqual(finder.find(song), Artwork("art", "link", None, "link"))
             finder.find(song)

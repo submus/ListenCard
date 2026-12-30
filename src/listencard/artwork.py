@@ -7,10 +7,11 @@ import sys
 import unicodedata
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import certifi
 
+from .spotify import SpotifyFinder
 from .track import Track
 
 
@@ -20,6 +21,7 @@ class Artwork:
     link: str | None = None         # the song, or its album if the song was not found
     artist_link: str | None = None
     album_link: str | None = None
+    spotify_link: str | None = None  # the exact song, if we are sure
 
 
 def user_region() -> str | None:
@@ -56,13 +58,15 @@ class ArtworkFinder:
         # A packaged app cannot rely on finding the certificates of the system.
         self._ssl = ssl.create_default_context()
         self._ssl.load_verify_locations(certifi.where())
+        self._spotify = SpotifyFinder(self._ssl, self._plain)
 
     def find(self, track: Track) -> Artwork:
         """Return the artwork, or an empty Artwork if there is none."""
         key = (track.title, track.artist, track.album)
         if key not in self._found:
             try:
-                self._found[key] = self._look_up(track)
+                self._found[key] = replace(self._look_up(track),
+                                           spotify_link=self._spotify.find(track))
             except (OSError, ValueError) as error:
                 # Not remembered, so the next refresh tries again.
                 print(f"Album art search failed: {error}", flush=True)

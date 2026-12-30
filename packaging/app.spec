@@ -4,10 +4,10 @@ from importlib.metadata import version
 
 from PyInstaller.utils.hooks import collect_submodules
 
-from apple_music_discord.icon import draw_icon
+from listencard.icon import draw_icon
 
-NAME = "Apple Music Discord"
-VERSION = version("apple-music-discord")
+NAME = "ListenCard"
+VERSION = version("listencard")
 mac = sys.platform == "darwin"
 icon = f"{workpath}/icon.{'icns' if mac else 'ico'}"
 draw_icon(1024 if mac else 256).save(icon)
@@ -25,7 +25,7 @@ if mac:
         name=f"{NAME}.app",
         icon=icon,
         version=VERSION,
-        bundle_identifier="io.github.submus.apple-music-discord",
+        bundle_identifier="io.github.submus.listencard",
         info_plist={
             "LSUIElement": True,  # menu bar only, no Dock icon
             "NSAppleEventsUsageDescription":

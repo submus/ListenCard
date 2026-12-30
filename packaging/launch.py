@@ -1,3 +1,3 @@
-from apple_music_discord.tray import main
+from listencard.tray import main
 
 main()

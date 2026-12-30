@@ -21,8 +21,8 @@ from .sources import NotificationSource
 from .status import Status
 from .window import StatusWindow
 
-NAME = "Apple Music Discord"
-CHANNEL = "io.github.submus.apple-music-discord"  # how a second copy finds the first
+NAME = "ListenCard"
+CHANNEL = "io.github.submus.listencard"  # how a second copy finds the first
 IS_MAC = sys.platform == "darwin"
 
 
@@ -209,6 +209,9 @@ def main() -> None:
     qt.setApplicationName(NAME)
     qt.setWindowIcon(make_icon())
     qt.setQuitOnLastWindowClosed(False)
+    if not IS_MAC:
+        qt.setStyle("Fusion")  # the older Windows style has no dark mode
+    qt.styleHints().setColorScheme(Qt.ColorScheme.Dark)
     lock = SingleInstance()
     if not lock.acquire():
         if not args.at_login and not ask_running_copy_to_open():
@@ -224,6 +227,8 @@ def main() -> None:
     lock.release()
     if args.self_test and (tray.failed or tray.message != "Nothing playing."):
         sys.exit(f"Self-test failed: {tray.message}")
+    if args.self_test and tray.window.palette().window().color().lightness() > 127:
+        sys.exit("Self-test failed: the window is not dark")
 
 
 if __name__ == "__main__":

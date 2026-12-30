@@ -19,7 +19,7 @@ def get_client_id(config: Config, given: str | None) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        prog="apple-music-discord",
+        prog="listencard",
         description="Show your Apple Music song as your Discord status.")
     parser.add_argument("--client-id", help="use your own Discord Application ID")
     parser.add_argument("--check", action="store_true",
@@ -28,7 +28,7 @@ def main() -> None:
                         help="start in the background now and at every login, or stop that")
     args = parser.parse_args()
     if sys.platform not in ("darwin", "win32"):
-        sys.exit("apple-music-discord only works on a Mac or on Windows.")
+        sys.exit("listencard only works on a Mac or on Windows.")
     if args.login and sys.platform != "darwin":
         sys.exit("--login is only for a Mac. On Windows, use the tray app.")
 

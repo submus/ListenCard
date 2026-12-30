@@ -4,7 +4,7 @@ import plistlib
 import sys
 from pathlib import Path
 
-LABEL = "io.github.submus.apple-music-discord"
+LABEL = "io.github.submus.listencard"
 
 
 class AutostartError(Exception):
@@ -47,7 +47,7 @@ class WindowsAutostart:
 
     KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
-    def __init__(self, command: list[str], name: str = "AppleMusicDiscord"):
+    def __init__(self, command: list[str], name: str = "ListenCard"):
         self._command = " ".join(f'"{part}"' for part in command)
         self._name = name
 
@@ -81,6 +81,6 @@ def create_autostart():
     """Return the login setting for this computer."""
     command = [sys.executable]
     if not getattr(sys, "frozen", False):  # running from source
-        command += ["-m", "apple_music_discord.tray"]
+        command += ["-m", "listencard.tray"]
     command.append("--at-login")
     return WindowsAutostart(command) if sys.platform == "win32" else MacAutostart(command)

@@ -6,10 +6,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from apple_music_discord.autostart import (AutostartError, MacAutostart,
+from listencard.autostart import (AutostartError, MacAutostart,
                                             WindowsAutostart)
-from apple_music_discord.lock import SingleInstance
-from apple_music_discord.login import LoginError, LoginItem
+from listencard.lock import SingleInstance
+from listencard.login import LoginError, LoginItem
 
 
 def result(code):
@@ -24,7 +24,7 @@ class LoginItemTests(unittest.TestCase):
         self.home = Path(folder.name)
         self.plist = self.home / f"Library/LaunchAgents/{LoginItem.LABEL}.plist"
         for name in ("subprocess.run", "time.sleep"):
-            patch = mock.patch(f"apple_music_discord.login.{name}")
+            patch = mock.patch(f"listencard.login.{name}")
             setattr(self, "launchctl" if name == "subprocess.run" else "sleep", patch.start())
             self.addCleanup(patch.stop)
 
@@ -39,7 +39,7 @@ class LoginItemTests(unittest.TestCase):
         self.item().turn_on()
         settings = plistlib.loads(self.plist.read_bytes())
         self.assertEqual(settings["ProgramArguments"],
-                         ["/opt/tool/bin/python", "-m", "apple_music_discord"])
+                         ["/opt/tool/bin/python", "-m", "listencard"])
         self.assertTrue(settings["RunAtLoad"])
         self.item().turn_off()
         self.assertFalse(self.plist.exists())

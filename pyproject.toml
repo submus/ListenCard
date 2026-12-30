@@ -3,8 +3,8 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "apple-music-discord"
-version = "0.6.0"
+name = "listencard"
+version = "0.7.0"
 description = "Show the song playing in Apple Music as your Discord status"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -19,10 +19,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-app = ["PySide6-Essentials>=6.7,<7", "pillow"]
+app = ["PySide6-Essentials>=6.8,<7", "pillow"]
 
 [project.scripts]
-apple-music-discord = "apple_music_discord.cli:main"
+listencard = "listencard.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

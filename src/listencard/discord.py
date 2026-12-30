@@ -23,10 +23,9 @@ class BadClientID(Exception):
 class DiscordStatus:
     """Sets and clears the "Listening to" status in the Discord desktop app."""
 
-    # The icon of Apple's own Music app, from its App Store page.
-    ICON = ("https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ef/cf/1e/"
-            "efcf1ef2-c20a-0363-c9eb-4f1de6bad7ec/"
-            "musicValkyrie-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg")
+    TITLE = "Music"  # the card says "Listening to Music"
+    # Our own icon, for songs without album art. Discord needs a public link.
+    ICON = "https://raw.githubusercontent.com/submus/listencard/main/docs/icon.png"
     MAX_LINK = 256         # characters Discord takes for a link on text or a picture
     MAX_BUTTON_LINK = 512
 
@@ -40,6 +39,7 @@ class DiscordStatus:
             start = int(time.time() - track.position)
             end = int(start + track.duration)
         self._send(lambda rpc: rpc.update(
+            name=self.TITLE,
             activity_type=ActivityType.LISTENING,
             status_display_type=StatusDisplayType.DETAILS,
             details=self._fit(track.title),
@@ -49,8 +49,6 @@ class DiscordStatus:
             large_image=artwork.image or self.ICON,
             large_text=self._fit(track.album),
             large_url=self._link(artwork.album_link),
-            small_image=self.ICON if artwork.image else None,
-            small_text="Apple Music" if artwork.image else None,
             buttons=self._buttons(track, artwork),
             start=start,
             end=end,
@@ -98,6 +96,7 @@ class DiscordStatus:
         """Up to two buttons. Discord shows them to other people, not to you."""
         words = urllib.parse.quote(f"{track.title} {track.artist or ''}".strip(), safe="")
         buttons = [("Play on Apple Music", artwork.link),
+                   ("Play on Spotify", artwork.spotify_link) if artwork.spotify_link else
                    ("Find on Spotify", f"https://open.spotify.com/search/{words}")]
         return [{"label": label, "url": url} for label, url in buttons
                 if url and len(url) <= cls.MAX_BUTTON_LINK] or None

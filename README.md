@@ -1,8 +1,6 @@
-<p align="center">
-  <img src="docs/icon.png" width="96" alt="">
-</p>
+<h1 align="center">🎧 ListenCard</h1>
 
-<h1 align="center">Apple Music Discord</h1>
+<p align="center"><b>for Apple Music</b></p>
 
 <p align="center">
   Show your friends what you're playing in Apple Music, right on your Discord profile.<br>
@@ -10,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/submus/apple-music-discord/releases/latest"><b>Download the app</b></a>
+  <a href="https://github.com/submus/listencard/releases/latest"><b>Download the app</b></a>
 </p>
 
 <p align="center">
@@ -20,7 +18,7 @@
 Discord does this for Spotify, but not for Apple Music. This little app fills the gap:
 
 - 🎵 Your song, artist, album art and a progress bar on your Discord profile
-- ▶️ Buttons that let friends open the song in Apple Music or find it on Spotify
+- ▶️ Buttons that let friends open the song in Apple Music or Spotify
 - 🙈 One click to stop sharing whenever you like
 - 🚀 Starts by itself at login, if you want it to
 
@@ -30,7 +28,7 @@ You need the **Apple Music app** and the **Discord desktop app** on the same com
 
 ### On a Mac
 
-1. [Download](https://github.com/submus/apple-music-discord/releases/latest) the
+1. [Download](https://github.com/submus/listencard/releases/latest) the
    **Mac-Apple-silicon** file for an M1 or newer, or **Mac-Intel** for an older Mac.
 2. Unzip it, move the app to your Applications folder and open it.
 3. Your Mac will block it the first time. Go to **System Settings > Privacy & Security**
@@ -39,7 +37,7 @@ You need the **Apple Music app** and the **Discord desktop app** on the same com
 
 ### On Windows
 
-1. [Download](https://github.com/submus/apple-music-discord/releases/latest) the
+1. [Download](https://github.com/submus/listencard/releases/latest) the
    **Windows** file and open it.
 2. If Windows shows a warning, press **More info**, then **Run anyway**.
 
@@ -49,7 +47,7 @@ if something doesn't work.
 ### Then play a song 🎧
 
 That's it! Your song should show on your Discord profile within a few seconds. You can
-close the window, and the app keeps running behind the purple note icon in your menu bar,
+close the window, and the app keeps running behind the purple headphones icon in your menu bar,
 or near the clock on Windows. Use that icon to open the window again or to quit.
 
 ## Questions
@@ -71,7 +69,8 @@ Discord hides them from you. Your friends can see them.
 
 **What does the app send, and where?**
 Your song goes to Discord. To find the album art and links, the app also sends the song
-title, artist and album to Apple's public iTunes search.
+title, artist and album to Apple's public iTunes search and to ListenBrainz, a free music
+database. It then checks the Spotify link with Spotify. No account is used for any of this.
 
 ## TODO
 
@@ -83,9 +82,9 @@ title, artist and album to Apple's public iTunes search.
 <summary>Use the terminal command instead of the app</summary>
 
 ```
-python3 -m venv ~/.apple-music-discord
-~/.apple-music-discord/bin/pip install .
-~/.apple-music-discord/bin/apple-music-discord
+python3 -m venv ~/.listencard
+~/.listencard/bin/pip install .
+~/.listencard/bin/listencard
 ```
 
 Press Ctrl+C to stop, which also removes the status.
@@ -96,7 +95,7 @@ Press Ctrl+C to stop, which also removes the status.
 | `--check` | Only print what the music app reports, without using Discord |
 | `--login on` / `--login off` | Mac only: run in the background and at every login, or stop that |
 
-With `--login on`, messages go to `~/Library/Logs/apple-music-discord.log`. Use
+With `--login on`, messages go to `~/Library/Logs/listencard.log`. Use
 either this or the app, because only one copy runs at a time.
 
 </details>
@@ -113,6 +112,7 @@ either this or the app, because only one copy runs at a time.
 | `sources/windows.py` | `WindowsMediaSource`: asks Windows what Apple Music is playing |
 | `sources/notifications.py` | `NotificationSource`: hears when Music on a Mac changes song |
 | `artwork.py` | `ArtworkFinder`: finds album art and links |
+| `spotify.py` | `SpotifyFinder`: finds the same song on Spotify |
 | `discord.py` | `DiscordStatus`: sets and clears the status |
 | `app.py` | `App`: keeps Discord the same as Music |
 | `config.py` | `Config`: remembers the Application ID |
@@ -132,7 +132,7 @@ either this or the app, because only one copy runs at a time.
 python3 -m venv .venv
 .venv/bin/pip install ".[app]" pyinstaller
 .venv/bin/python -m unittest discover tests
-.venv/bin/python -m apple_music_discord.tray     # run the app from source
+.venv/bin/python -m listencard.tray     # run the app from source
 .venv/bin/pyinstaller packaging/app.spec         # build it into dist/
 ```
 
