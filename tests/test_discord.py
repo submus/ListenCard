@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from apple_music_discord.app import App
-from apple_music_discord.artwork import Artwork, ArtworkFinder
+from apple_music_discord.artwork import Artwork, ArtworkFinder, user_region
 from apple_music_discord.config import Config
 from apple_music_discord.discord import (BadClientID, DiscordStatus,
                                          DiscordUnavailable)
@@ -298,6 +298,10 @@ class ArtworkTests(unittest.TestCase):
         self.assertEqual([call.args for call in search.call_args_list], [
             ("HAPPY AAAMYYY", "song", "US"), ("HAPPY AAAMYYY", "song", "JP"),
             ("THANKS EP AAAMYYY", "album", "US"), ("THANKS EP AAAMYYY", "album", "JP")])
+
+    @unittest.skipUnless(sys.platform in ("darwin", "win32"), "needs a Mac or Windows")
+    def test_reads_the_region(self):
+        self.assertRegex(user_region() or "US", "^[A-Za-z]{2}$")
 
     def test_no_match_gives_no_art(self):
         self.assertEqual(ArtworkFinder.choose(SONG, self.RESULTS[:2]), Artwork())

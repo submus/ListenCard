@@ -2,11 +2,8 @@ from __future__ import annotations
 
 import sys
 import time
-<<<<<<< HEAD
-from typing import Callable
-=======
 from dataclasses import replace
->>>>>>> origin/main
+from typing import Callable
 
 from .artwork import ArtworkFinder
 from .discord import DiscordStatus, DiscordUnavailable

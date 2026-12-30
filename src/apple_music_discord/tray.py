@@ -9,6 +9,7 @@ import threading
 import pystray
 
 from .app import App
+from .artwork import ArtworkFinder, user_region
 from .autostart import AutostartError, create_autostart
 from .config import Config
 from .discord import DiscordStatus
@@ -24,7 +25,9 @@ class TrayApp:
     """The app: an icon with a menu, and a thread that keeps Discord up to date."""
 
     def __init__(self, app: App | None = None, autostart=None):
-        self._app = app or App(DiscordStatus(Config().load()), on_message=self._on_message)
+        self._app = app or App(DiscordStatus(Config().load()),
+                              artwork=ArtworkFinder(user_region()),
+                              on_message=self._on_message)
         self._autostart = autostart or create_autostart()
         self._message = "Starting..."
         self._stopping = threading.Event()

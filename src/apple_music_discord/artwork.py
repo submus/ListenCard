@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import json
-<<<<<<< HEAD
-import ssl
-=======
 import re
+import ssl
+import sys
 import unicodedata
->>>>>>> origin/main
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
@@ -22,13 +20,20 @@ class Artwork:
     link: str | None = None
 
 
-def mac_region() -> str | None:
-    """The two-letter country set on this Mac, such as US."""
-    try:
+def user_region() -> str | None:
+    """The two-letter country set on this computer, such as US."""
+    if sys.platform == "darwin":
         from Foundation import NSLocale
-    except ImportError:
-        return None
-    return NSLocale.currentLocale().countryCode()
+
+        return NSLocale.currentLocale().countryCode()
+    if sys.platform == "win32":
+        import ctypes
+
+        name = ctypes.create_unicode_buffer(16)
+        ctypes.windll.kernel32.GetUserDefaultGeoName(name, len(name))
+        # This can also be a number, for a region that is not a country.
+        return name.value if len(name.value) == 2 else None
+    return None
 
 
 class ArtworkFinder:
@@ -65,13 +70,6 @@ class ArtworkFinder:
                       f"(stores: {', '.join(self._stores)})", flush=True)
         return self._found[key]
 
-<<<<<<< HEAD
-    def _search(self, term: str) -> list[dict]:
-        query = urllib.parse.urlencode(
-            {"term": term, "media": "music", "entity": "song", "limit": 25})
-        with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5,
-                                    context=self._ssl) as reply:
-=======
     def _look_up(self, track: Track) -> Artwork:
         searches = [("song", self._GUESTS.sub("", track.title or ""))]
         if track.album:
@@ -87,8 +85,8 @@ class ArtworkFinder:
     def _search(self, term: str, entity: str, store: str) -> list[dict]:
         query = urllib.parse.urlencode({"term": term, "media": "music", "entity": entity,
                                         "country": store, "limit": 25})
-        with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5) as reply:
->>>>>>> origin/main
+        with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5,
+                                    context=self._ssl) as reply:
             return json.load(reply).get("results", [])
 
     @classmethod
