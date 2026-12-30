@@ -8,9 +8,9 @@ status, with the artist, album art and a progress bar.
 You need the Discord desktop app, with activity sharing turned on in its settings.
 
 ```
-python3 -m venv .venv
-.venv/bin/pip install .
-.venv/bin/apple-music-discord
+python3 -m venv ~/.apple-music-discord
+~/.apple-music-discord/bin/pip install .
+~/.apple-music-discord/bin/apple-music-discord
 ```
 
 The first run asks for a Discord Application ID and tells you how to get one. If
@@ -21,9 +21,19 @@ also removes the status.
 | --- | --- |
 | `--client-id ID` | Set or change the Application ID |
 | `--check` | Only print what Music reports, without using Discord |
+| `--login on` / `--login off` | Turn starting at login on or off |
 
 To find album art, the tool sends the song title and artist to Apple's public
 iTunes search.
+
+## Start at login
+
+```
+~/.apple-music-discord/bin/apple-music-discord --login on
+```
+
+This also starts it in the background right away. Use `--login off` to stop it.
+Its messages go to `~/Library/Logs/apple-music-discord.log`.
 
 ## How the code is split
 
@@ -36,12 +46,15 @@ iTunes search.
 | `discord.py` | `DiscordStatus`: sets and clears the status |
 | `app.py` | `App`: keeps Discord the same as Music |
 | `config.py` | `Config`: remembers the Application ID |
+| `login.py` | `LoginItem`: turns starting at login on and off |
+| `lock.py` | `SingleInstance`: stops two copies running at once |
 | `monitor.py` | `Monitor`: prints what each source reports, for `--check` |
 | `cli.py` | Reads the options and starts the app |
 
 ## Tests
 
 ```
-.venv/bin/pip install -e .
+python3 -m venv .venv
+.venv/bin/pip install .
 .venv/bin/python -m unittest discover tests
 ```
