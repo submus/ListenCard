@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Apple Music Discord</title>
+<title>ListenCard for Apple Music</title>
 <meta name="description" content="A small Mac and Windows app that shows the song you're playing in Apple Music on your Discord profile.">
-<meta property="og:title" content="Apple Music Discord">
+<meta property="og:title" content="ListenCard for Apple Music">
 <meta property="og:description" content="Show the song you're playing in Apple Music on your Discord profile. For Mac and Windows.">
 <meta name="theme-color" content="#7a4df0">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -47,28 +47,28 @@
       <path fill="#ffe9a8" d="M64 62h9v12h-9zM80 62h9v12h-9zM64 86h9v12h-9zM80 110h9v12h-9zM64 134h9v12h-9zM80 134h9v12h-9zM112 124h9v12h-9zM126 124h9v12h-9zM126 148h9v12h-9zM28 100h9v12h-9zM44 124h9v12h-9zM160 84h9v12h-9zM160 108h9v12h-9z"/>
       <path fill="#4a1840" d="M0 184h200v16H0z"/>
     </symbol>
-    <symbol id="note" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="22" fill="#7a4df0"/><g fill="#fff"><ellipse cx="33" cy="69" rx="11" ry="9"/><ellipse cx="65" cy="63" rx="11" ry="9"/><path d="M37 28 76 20V63H69V35.400L44 40.600V69H37Z"/></g></symbol>
+    <symbol id="logo" viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="22" fill="#7a4df0"/><path d="M24 62V51a26 26 0 0 1 52 0v11" fill="none" stroke="#fff" stroke-width="7"/><g fill="#fff"><rect x="19" y="54" width="17" height="25" rx="7"/><rect x="64" y="54" width="17" height="25" rx="7"/></g></symbol>
   </defs>
 </svg>
 
 <div class="top">
   <header>
-    <a class="brand" href="#top" id="top"><svg aria-hidden="true"><use href="#note"/></svg>Apple Music Discord</a>
+    <a class="brand" href="#top" id="top"><svg aria-hidden="true"><use href="#logo"/></svg>ListenCard</a>
     <nav aria-label="Main">
       <a href="#download">Download</a>
       <a href="#install">Install</a>
       <a href="#questions">Questions</a>
-      <a class="star" href="https://github.com/submus/apple-music-discord">Star on GitHub</a>
+      <a class="star" href="https://github.com/submus/listencard">Star on GitHub</a>
     </nav>
   </header>
 
   <main class="hero">
     <div class="pitch">
       <h1>Show your Apple Music song on Discord</h1>
-      <p>Play a song in Apple Music and it appears on your Discord profile, with the artist, album art and a progress bar. It's a small, free app for Mac and Windows.</p>
+      <p>Play a song in Apple Music and it appears on your Discord profile, with the artist, album art and a progress bar. ListenCard is a small, free app for Mac and Windows.</p>
       <div class="actions">
         <a class="button main" href="#download">Download for Mac</a>
-        <a class="button" href="https://github.com/submus/apple-music-discord/releases/latest/download/Apple-Music-Discord-Windows.exe">Download for Windows</a>
+        <a class="button" href="https://github.com/submus/listencard/releases/latest/download/ListenCard-Windows.exe">Download for Windows</a>
       </div>
     </div>
 
@@ -95,9 +95,9 @@
 
       <figure class="card">
         <figcaption>What your friends see on Discord</figcaption>
-        <small>Listening to Apple Music</small>
+        <small>Listening to Music</small>
         <div class="now">
-          <div class="art"><svg class="cover" aria-hidden="true"><use href="#cover-0"/></svg><svg class="badge" aria-hidden="true"><use href="#note"/></svg></div>
+          <div class="art"><svg class="cover" aria-hidden="true"><use href="#cover-0"/></svg></div>
           <div>
             <b data-song="title">Last Train to Summer</b>
             <span data-song="artist">Paper Lanterns</span>
@@ -105,7 +105,7 @@
           </div>
         </div>
         <div class="time"><span id="played">1:05</span><div class="bar"><i></i></div><span id="length">3:20</span></div>
-        <div class="pair"><span>Play on Apple Music</span><span>Find on Spotify</span></div>
+        <div class="pair"><span>Play on Apple Music</span><span>Play on Spotify</span></div>
       </figure>
 
       <div class="next"><button id="next" type="button" hidden>Play the next song</button><small>These songs are made up.</small></div>
@@ -118,11 +118,11 @@
     <h2>Download</h2>
     <p class="lead">You also need the Apple Music app and the Discord desktop app on the same computer.</p>
     <div class="files">
-      <a href="https://github.com/submus/apple-music-discord/releases/latest/download/Apple-Music-Discord-Mac-Apple-silicon.zip">
+      <a href="https://github.com/submus/listencard/releases/latest/download/ListenCard-Mac-Apple-silicon.zip">
         <h3>Mac with Apple silicon</h3><p>M1 or newer</p><span>Download .zip</span></a>
-      <a href="https://github.com/submus/apple-music-discord/releases/latest/download/Apple-Music-Discord-Mac-Intel.zip">
+      <a href="https://github.com/submus/listencard/releases/latest/download/ListenCard-Mac-Intel.zip">
         <h3>Mac with Intel</h3><p>Most Macs from before late 2020</p><span>Download .zip</span></a>
-      <a href="https://github.com/submus/apple-music-discord/releases/latest/download/Apple-Music-Discord-Windows.exe">
+      <a href="https://github.com/submus/listencard/releases/latest/download/ListenCard-Windows.exe">
         <h3>Windows</h3><p>New, and not yet tested with real music</p><span>Download .exe</span></a>
     </div>
     <div class="notes">
@@ -167,8 +167,8 @@
       <div><dt>Does it show songs from my phone?</dt><dd>No. It only sees songs playing in the Apple Music app on the same computer.</dd></div>
       <div><dt>Why can't I see the two buttons on my card?</dt><dd>Discord only shows them to other people. Ask a friend to look at your profile.</dd></div>
       <div><dt>Do I need to sign in?</dt><dd>No. The app uses the Apple Music and Discord apps you already have open.</dd></div>
-      <div><dt>What does it send?</dt><dd>Your current song goes to Discord. The title, artist and album also go to Apple's public iTunes search, to find the album art and links.</dd></div>
-      <div><dt>How do I stop it?</dt><dd>Turn off sharing in the app's window, or quit from the purple note icon in the menu bar, or near the clock on Windows. Closing the window leaves it running.</dd></div>
+      <div><dt>What does it send?</dt><dd>Your current song goes to Discord. To find the album art and links, the app also sends the title, artist and album to Apple's public iTunes search and to ListenBrainz, a free music database. It then checks the Spotify link with Spotify.</dd></div>
+      <div><dt>How do I stop it?</dt><dd>Turn off sharing in the app's window, or quit from the purple icon in the menu bar, or near the clock on Windows. Closing the window leaves it running.</dd></div>
       <div><dt>Can it start by itself?</dt><dd>Yes. Turn on Start at login in the app's window.</dd></div>
     </dl>
   </div>
@@ -177,8 +177,8 @@
 <footer>
   <div class="wrap">
     <div><h2>Like it? Give it a star</h2><p>A star on GitHub helps other people find the app. You can also read the code, report a problem or <a href="https://github.com/submus">follow submus</a>.</p></div>
-    <a class="button main" href="https://github.com/submus/apple-music-discord">Star on GitHub</a>
-    <p class="legal">Apple Music Discord is not made by Apple, Discord or Spotify.</p>
+    <a class="button main" href="https://github.com/submus/listencard">Star on GitHub</a>
+    <p class="legal">ListenCard for Apple Music is not made by Apple, Discord or Spotify.</p>
   </div>
 </footer>
 
