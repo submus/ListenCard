@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 
 from .artwork import ArtworkFinder
 from .discord import DiscordStatus, DiscordUnavailable
@@ -64,7 +65,11 @@ class App:
                 if (self._is_shown(track, started)
                         and self._clock() < self._next_refresh):
                     return
-                self._discord.show(track, self._artwork.find(track))
+                artwork = self._artwork.find(track)
+                if track.position is not None:
+                    # The song kept playing during the search.
+                    track = replace(track, position=self._clock() - started)
+                self._discord.show(track, artwork)
                 self._shown, self._started = track, started
                 self._next_refresh = self._clock() + self.REFRESH_EVERY
                 self._say(f"Showing: {track.title} by {track.artist}")
@@ -75,9 +80,9 @@ class App:
                 self._shown = None
                 self._say("Nothing playing. Status cleared.")
             self._next_send = self._clock() + self.SEND_GAP
-        except DiscordUnavailable:
+        except DiscordUnavailable as error:
             self._shown = None
-            self._say("Waiting for the Discord desktop app...")
+            self._say(f"Waiting for the Discord desktop app... ({error})")
 
     def _is_shown(self, track: Track, started: float) -> bool:
         shown = self._shown

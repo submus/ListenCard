@@ -23,8 +23,8 @@ also removes the status.
 | `--check` | Only print what Music reports, without using Discord |
 | `--login on` / `--login off` | Turn starting at login on or off |
 
-To find album art, the tool sends the song title and artist to Apple's public
-iTunes search.
+To find album art, the tool sends the song title, artist and album to Apple's
+public iTunes search. It tries your Mac's region first, then the US and Japan.
 
 ## Start at login
 

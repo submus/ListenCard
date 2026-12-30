@@ -142,6 +142,14 @@ class AppTests(unittest.TestCase):
         self.tick(5)
         self.assertEqual(self.discord.show.call_count, 1)
 
+    def test_slow_art_search_keeps_the_position_right(self):
+        def slow(track):
+            self.now += 4
+            return Artwork()
+        self.app._artwork.find.side_effect = slow
+        self.tick()
+        self.assertEqual(self.discord.show.call_args[0][0].position, 14.0)
+
     def test_seeking_sends_again(self):
         self.tick()
         self.play(self.at(90.0))
@@ -197,6 +205,25 @@ class ArtworkTests(unittest.TestCase):
     def test_prefers_the_same_album(self):
         self.assertEqual(ArtworkFinder.choose(SONG, self.RESULTS),
                          Artwork("https://b/512x512bb.jpg", "https://song"))
+
+    def test_ignores_guests_and_ep_in_names(self):
+        song = Track("playing", "HAPPY (feat. chelmico)", "AAAMYYY", "THANKS EP - EP")
+        listed = {"trackName": "HAPPY", "artistName": "AAAMYYY", "artworkUrl100": "art"}
+        self.assertEqual(ArtworkFinder.choose(song, [listed]).image, "art")
+        remix = dict(listed, trackName="HAPPY (Remix)")
+        self.assertIsNone(ArtworkFinder.choose(song, [remix]).image)
+
+    def test_tries_other_stores_then_the_album(self):
+        song = Track("playing", "HAPPY (feat. chelmico)", "AAAMYYY", "THANKS EP - EP")
+        album = {"artistName": "AAAMYYY", "collectionName": "THANKS EP - EP",
+                 "artworkUrl100": "art", "collectionViewUrl": "link"}
+        finder = ArtworkFinder("us")
+        with mock.patch.object(finder, "_search", side_effect=[[], [], [], [album]]) as search:
+            self.assertEqual(finder.find(song), Artwork("art", "link"))
+            finder.find(song)
+        self.assertEqual([call.args for call in search.call_args_list], [
+            ("HAPPY AAAMYYY", "song", "US"), ("HAPPY AAAMYYY", "song", "JP"),
+            ("THANKS EP AAAMYYY", "album", "US"), ("THANKS EP AAAMYYY", "album", "JP")])
 
     def test_no_match_gives_no_art(self):
         self.assertEqual(ArtworkFinder.choose(SONG, self.RESULTS[:2]), Artwork())
