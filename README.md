@@ -86,5 +86,6 @@ python3 -m venv .venv
 .venv/bin/pyinstaller packaging/app.spec         # build it into dist/
 ```
 
-GitHub builds the app for every pull request. Pushing a tag such as `v0.4.0` makes
-a draft release with the downloads.
+GitHub builds the app for every pull request. To make a release, change the version in
+`pyproject.toml` and update `packaging/release-notes.md`. Once that is on main, GitHub
+makes a draft release with the downloads. Only you can see it until you publish it.
