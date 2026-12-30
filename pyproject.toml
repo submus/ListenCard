@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apple-music-discord"
+version = "0.1.0"
+description = "Show the song playing in Apple Music on macOS as your Discord status"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["pyobjc-framework-Cocoa; sys_platform == 'darwin'"]
+
+[project.scripts]
+apple-music-discord = "apple_music_discord.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
