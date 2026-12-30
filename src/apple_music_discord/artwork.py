@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 import json
+<<<<<<< HEAD
 import ssl
+=======
+import re
+import unicodedata
+>>>>>>> origin/main
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
@@ -17,12 +22,29 @@ class Artwork:
     link: str | None = None
 
 
+def mac_region() -> str | None:
+    """The two-letter country set on this Mac, such as US."""
+    try:
+        from Foundation import NSLocale
+    except ImportError:
+        return None
+    return NSLocale.currentLocale().countryCode()
+
+
 class ArtworkFinder:
     """Looks up album art and a song link with Apple's public search."""
 
     URL = "https://itunes.apple.com/search"
+    # Each country has its own catalog, and some releases are only in Japan's.
+    OTHER_STORES = ("US", "JP")
 
-    def __init__(self):
+    # "Song (feat. Someone)" and "Album - EP" are often written differently.
+    _GUESTS = re.compile(r"\s*[(\[](?:feat|ft|featuring|with)\b[^)\]]*[)\]]", re.I)
+    _RELEASE = re.compile(r"\s+-\s+(?:EP|Single)$", re.I)
+
+    def __init__(self, region: str | None = None):
+        self._stores = list(dict.fromkeys(
+            store.upper() for store in (region, *self.OTHER_STORES) if store))
         self._found: dict[tuple, Artwork] = {}
         # A packaged app cannot rely on finding the certificates of the system.
         self._ssl = ssl.create_default_context()
@@ -33,37 +55,69 @@ class ArtworkFinder:
         key = (track.title, track.artist, track.album)
         if key not in self._found:
             try:
-                results = self._search(f"{track.title} {track.artist or ''}")
-            except (OSError, ValueError):
-                return Artwork()  # not remembered, so a later play tries again
-            self._found[key] = self.choose(track, results)
+                self._found[key] = self._look_up(track)
+            except (OSError, ValueError) as error:
+                # Not remembered, so the next refresh tries again.
+                print(f"Album art search failed: {error}", flush=True)
+                return Artwork()
+            if not self._found[key].image:
+                print(f"No album art found for {track.title} by {track.artist} "
+                      f"(stores: {', '.join(self._stores)})", flush=True)
         return self._found[key]
 
+<<<<<<< HEAD
     def _search(self, term: str) -> list[dict]:
         query = urllib.parse.urlencode(
             {"term": term, "media": "music", "entity": "song", "limit": 25})
         with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5,
                                     context=self._ssl) as reply:
+=======
+    def _look_up(self, track: Track) -> Artwork:
+        searches = [("song", self._GUESTS.sub("", track.title or ""))]
+        if track.album:
+            searches.append(("album", self._RELEASE.sub("", track.album)))
+        for entity, name in searches:
+            for store in self._stores:
+                results = self._search(f"{name} {track.artist or ''}", entity, store)
+                artwork = self.choose(track, results)
+                if artwork.image:
+                    return artwork
+        return Artwork()
+
+    def _search(self, term: str, entity: str, store: str) -> list[dict]:
+        query = urllib.parse.urlencode({"term": term, "media": "music", "entity": entity,
+                                        "country": store, "limit": 25})
+        with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5) as reply:
+>>>>>>> origin/main
             return json.load(reply).get("results", [])
 
     @classmethod
     def choose(cls, track: Track, results: list[dict]) -> Artwork:
-        """Pick the same song, from the same album if possible."""
+        """Pick the same song, from the same album if possible, or else the album."""
         title, artist, album = map(cls._plain, (track.title, track.artist, track.album))
-        matches = []
+        best, best_score = None, 0
         for result in results:
             found = cls._plain(result.get("artistName"))
-            same_artist = artist and found and (artist in found or found in artist)
-            if same_artist and cls._plain(result.get("trackName")) == title:
-                matches.append(result)
-        if not matches:
+            if not (artist and found and (artist in found or found in artist)):
+                continue
+            same_album = bool(album) and cls._plain(result.get("collectionName")) == album
+            if "trackName" in result:
+                if cls._plain(result["trackName"]) != title:
+                    continue
+            elif not same_album:
+                continue
+            score = 2 if same_album else 1
+            if score > best_score:
+                best, best_score = result, score
+        if best is None:
             return Artwork()
-        best = next((m for m in matches
-                     if cls._plain(m.get("collectionName")) == album), matches[0])
         image = best.get("artworkUrl100")
         return Artwork(image and image.replace("100x100", "512x512"),
-                       best.get("trackViewUrl"))
+                       best.get("trackViewUrl") or best.get("collectionViewUrl"))
 
-    @staticmethod
-    def _plain(text: str | None) -> str:
-        return "".join(c for c in (text or "").casefold() if c.isalnum())
+    @classmethod
+    def _plain(cls, text: str | None) -> str:
+        """Reduce a name to letters and digits, without guests or EP/Single."""
+        text = unicodedata.normalize("NFKC", text or "")
+        text = cls._RELEASE.sub("", cls._GUESTS.sub("", text))
+        return "".join(c for c in text.casefold() if c.isalnum())

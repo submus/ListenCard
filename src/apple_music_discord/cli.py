@@ -33,6 +33,7 @@ def main() -> None:
         sys.exit("--login is only for a Mac. On Windows, use the tray app.")
 
     from .app import App
+    from .artwork import ArtworkFinder, mac_region
     from .discord import BadClientID, DiscordStatus
     from .lock import SingleInstance
     from .login import LoginError
@@ -60,7 +61,7 @@ def main() -> None:
             if not lock.acquire():
                 sys.exit("Already running. Quit the app from its icon, or use --login off.")
             print("Running. Press Ctrl+C to stop.", flush=True)
-            App(DiscordStatus(client_id)).run()
+            App(DiscordStatus(client_id), artwork=ArtworkFinder(mac_region())).run()
     except BadClientID as error:
         sys.exit(f"{error} Set the right one with --client-id.")
     except LoginError as error:

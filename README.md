@@ -24,8 +24,10 @@ not signed with a paid developer certificate:
 - **Windows:** press More info, then Run anyway.
 
 It only sees songs playing in the Apple Music app on the same computer, not on
-your phone. To find album art, it sends the song title and artist to Apple's
-public iTunes search.
+your phone.
+
+To find album art, the app sends the song title, artist and album to Apple's
+public iTunes search. It tries your computer's region first, then the US and Japan.
 
 ## Use the terminal command instead
 
