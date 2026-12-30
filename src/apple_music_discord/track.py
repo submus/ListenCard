@@ -18,6 +18,10 @@ class Track:
     duration: float | None = None
     position: float | None = None
 
+    @property
+    def is_playing(self) -> bool:
+        return self.state == "playing" and bool(self.title)
+
     def __str__(self) -> str:
         if not self.title:
             return self.state

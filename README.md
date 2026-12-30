@@ -1,11 +1,11 @@
 # apple-music-discord
 
-A small macOS command that will show your current Apple Music song as your
-Discord status, the way Spotify's status works.
+A small macOS command that shows your current Apple Music song as your Discord
+status, with the artist, album art and a progress bar.
 
-**Status:** it reads the song and prints it. Sending it to Discord comes next.
+## Set up
 
-## Run it
+You need the Discord desktop app, with activity sharing turned on in its settings.
 
 ```
 python3 -m venv .venv
@@ -13,8 +13,17 @@ python3 -m venv .venv
 .venv/bin/apple-music-discord
 ```
 
-If macOS asks to let Terminal control Music, allow it. Play, skip and pause some
-songs, then press Ctrl+C to stop.
+The first run asks for a Discord Application ID and tells you how to get one. If
+macOS asks to let Terminal control Music, allow it. Press Ctrl+C to stop, which
+also removes the status.
+
+| Option | What it does |
+| --- | --- |
+| `--client-id ID` | Set or change the Application ID |
+| `--check` | Only print what Music reports, without using Discord |
+
+To find album art, the tool sends the song title and artist to Apple's public
+iTunes search.
 
 ## How the code is split
 
@@ -23,15 +32,16 @@ songs, then press Ctrl+C to stop.
 | `track.py` | `Track`: one song and whether it is playing |
 | `sources/applescript.py` | `AppleScriptSource`: asks Music for the current song |
 | `sources/notifications.py` | `NotificationSource`: hears when Music changes song |
-| `monitor.py` | `Monitor`: prints what each source reports |
-| `cli.py` | Starts the command |
-
-There are two sources because AppleScript is reported to fail on macOS 26 for
-streamed songs that are not in your library. The monitor prints both so they can
-be compared.
+| `artwork.py` | `ArtworkFinder`: finds album art and a song link |
+| `discord.py` | `DiscordStatus`: sets and clears the status |
+| `app.py` | `App`: keeps Discord the same as Music |
+| `config.py` | `Config`: remembers the Application ID |
+| `monitor.py` | `Monitor`: prints what each source reports, for `--check` |
+| `cli.py` | Reads the options and starts the app |
 
 ## Tests
 
 ```
-PYTHONPATH=src python3 -m unittest discover tests
+.venv/bin/pip install -e .
+.venv/bin/python -m unittest discover tests
 ```

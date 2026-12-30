@@ -1,0 +1,220 @@
+import contextlib
+import io
+import json
+import os
+import socket
+import struct
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from apple_music_discord.app import App
+from apple_music_discord.artwork import Artwork, ArtworkFinder
+from apple_music_discord.config import Config
+from apple_music_discord.discord import (BadClientID, DiscordStatus,
+                                         DiscordUnavailable)
+from apple_music_discord.sources import SourceError
+from apple_music_discord.track import Track
+
+SONG = Track("playing", "Fine China", "Future & Juice WRLD", "WRLD ON DRUGS", 141.0, 10.0)
+
+
+class FakeDiscord:
+    """Speaks Discord's local socket protocol and records each activity."""
+
+    def __init__(self, folder, hello=None):
+        self.activities = []
+        self.hello = hello or {"cmd": "DISPATCH", "evt": "READY", "data": {}}
+        self.server = socket.socket(socket.AF_UNIX)
+        self.server.bind(os.path.join(folder, "discord-ipc-0"))
+        self.server.listen()
+        self.clients = []
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def _accept(self):
+        with contextlib.suppress(OSError):
+            while True:
+                client, _ = self.server.accept()
+                self.clients.append(client)
+                threading.Thread(target=self._talk, args=(client,), daemon=True).start()
+
+    def _talk(self, client):
+        with contextlib.suppress(OSError, struct.error):
+            while True:
+                op, size = struct.unpack("<II", client.recv(8))
+                message = json.loads(client.recv(size))
+                reply = self.hello
+                if op == 1:
+                    self.activities.append(message["args"].get("activity"))
+                    reply = {"cmd": "SET_ACTIVITY", "evt": None, "data": {}}
+                data = json.dumps(reply).encode()
+                client.sendall(struct.pack("<II", 1, len(data)) + data)
+
+    def stop(self):
+        self.server.close()
+        for client in self.clients:
+            with contextlib.suppress(OSError):
+                client.shutdown(socket.SHUT_RDWR)
+            client.close()
+
+
+class DiscordStatusTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+        patch = mock.patch.dict(os.environ, XDG_RUNTIME_DIR=self.folder)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def start(self, **options):
+        fake = FakeDiscord(self.folder, **options)
+        self.addCleanup(fake.stop)
+        return fake
+
+    def test_shows_and_clears_a_song(self):
+        fake, status = self.start(), DiscordStatus("1" * 18)
+        status.show(SONG, Artwork("https://img", "https://song"))
+        status.clear()
+        status.close()
+        sent = fake.activities[0]
+        self.assertEqual(sent["type"], 2)
+        self.assertEqual(sent["status_display_type"], 2)
+        self.assertEqual((sent["details"], sent["state"]), (SONG.title, SONG.artist))
+        self.assertEqual(sent["assets"]["large_image"], "https://img")
+        times = sent["timestamps"]
+        self.assertEqual(times["end"] - times["start"], 141)
+        self.assertAlmostEqual(times["start"], time.time() - 10, delta=3)
+        self.assertIsNone(fake.activities[1])
+
+    def test_reconnects_after_discord_restarts(self):
+        status = DiscordStatus("1" * 18)
+        with self.assertRaises(DiscordUnavailable):
+            status.show(SONG, Artwork())
+        first = self.start()
+        status.show(SONG, Artwork())
+        first.stop()
+        os.unlink(os.path.join(self.folder, "discord-ipc-0"))
+        with self.assertRaises(DiscordUnavailable):
+            status.show(SONG, Artwork())
+        second = self.start()
+        status.show(SONG, Artwork())
+        status.close()
+        self.assertEqual(len(second.activities), 1)
+
+    def test_wrong_application_id(self):
+        self.start(hello={"code": 4000, "message": "Invalid Client ID"})
+        with self.assertRaises(BadClientID):
+            DiscordStatus("1" * 18).show(SONG, Artwork())
+
+    def test_text_fits_discord_limits(self):
+        self.assertEqual(len(DiscordStatus._fit("X")), 2)
+        self.assertEqual(len(DiscordStatus._fit("a" * 300)), 128)
+        self.assertIsNone(DiscordStatus._fit(""))
+
+
+class AppTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 100.0
+        self.discord, self.player = mock.Mock(), mock.Mock()
+        artwork = mock.Mock()
+        self.app = App(self.discord, self.player, artwork, clock=lambda: self.now)
+        self.play(SONG)
+
+    def play(self, track):
+        self.player.read.side_effect = None
+        self.player.read.return_value = track
+
+    def tick(self, seconds=0.0):
+        self.now += seconds
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.app.on_tick()
+
+    def at(self, position):
+        return Track("playing", SONG.title, SONG.artist, SONG.album, 141.0, position)
+
+    def test_same_song_is_sent_once(self):
+        self.tick()
+        self.play(self.at(15.0))
+        self.tick(5)
+        self.assertEqual(self.discord.show.call_count, 1)
+
+    def test_seeking_sends_again(self):
+        self.tick()
+        self.play(self.at(90.0))
+        self.tick(5)
+        self.assertEqual(self.discord.show.call_count, 2)
+
+    def test_unchanged_song_is_refreshed(self):
+        self.tick()
+        self.play(self.at(45.0))
+        self.tick(35)
+        self.assertEqual(self.discord.show.call_count, 2)
+
+    def test_pause_clears_once(self):
+        self.tick()
+        self.play(Track("paused", SONG.title))
+        self.tick(5)
+        self.tick(5)
+        self.discord.clear.assert_called_once()
+
+    def test_fast_skips_are_spaced_out(self):
+        self.tick()
+        self.play(Track("playing", "Next", "A", "B", 100.0, 0.0))
+        self.app.on_change(Track("playing", "Next"))
+        self.tick(1)
+        self.assertEqual(self.discord.show.call_count, 1)
+        self.tick(3)
+        self.assertEqual(self.discord.show.call_args[0][0].title, "Next")
+
+    def test_uses_notification_when_applescript_fails(self):
+        self.player.read.side_effect = SourceError("broken")
+        self.app.on_change(Track("playing", "Stream", "A"))
+        self.tick()
+        self.assertEqual(self.discord.show.call_args[0][0].title, "Stream")
+
+    def test_retries_when_discord_is_closed(self):
+        self.discord.show.side_effect = [DiscordUnavailable(), None]
+        self.tick()
+        self.tick(5)
+        self.assertEqual(self.discord.show.call_count, 2)
+
+
+class ArtworkTests(unittest.TestCase):
+    RESULTS = [
+        {"trackName": "Fine China (Remix)", "artistName": "Future", "artworkUrl100": "no"},
+        {"trackName": "Fine China", "artistName": "Chris Brown", "artworkUrl100": "no"},
+        {"trackName": "Fine China", "artistName": "Juice WRLD", "collectionName": "Hits",
+         "artworkUrl100": "https://a/100x100bb.jpg"},
+        {"trackName": "Fine China", "artistName": "Future & Juice WRLD",
+         "collectionName": "WRLD ON DRUGS", "artworkUrl100": "https://b/100x100bb.jpg",
+         "trackViewUrl": "https://song"},
+    ]
+
+    def test_prefers_the_same_album(self):
+        self.assertEqual(ArtworkFinder.choose(SONG, self.RESULTS),
+                         Artwork("https://b/512x512bb.jpg", "https://song"))
+
+    def test_no_match_gives_no_art(self):
+        self.assertEqual(ArtworkFinder.choose(SONG, self.RESULTS[:2]), Artwork())
+
+    def test_network_failure_gives_no_art(self):
+        with mock.patch("urllib.request.urlopen", side_effect=OSError):
+            self.assertEqual(ArtworkFinder().find(SONG), Artwork())
+
+
+class ConfigTests(unittest.TestCase):
+    def test_remembers_the_id(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = Config(Path(folder) / "a/client_id")
+            self.assertIsNone(config.load())
+            config.save("1" * 18)
+            self.assertEqual(config.load(), "1" * 18)
+        self.assertFalse(config.is_valid("abc"))
+
+
+if __name__ == "__main__":
+    unittest.main()

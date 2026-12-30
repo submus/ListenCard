@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+import time
+
+from pypresence import Presence
+from pypresence.exceptions import InvalidID, PyPresenceException, ServerError
+from pypresence.types import ActivityType, StatusDisplayType
+
+from .artwork import Artwork
+from .track import Track
+
+
+class DiscordUnavailable(Exception):
+    """Discord is closed or stopped answering. Trying again later may work."""
+
+
+class BadClientID(Exception):
+    """Discord does not know this Application ID."""
+
+
+class DiscordStatus:
+    """Sets and clears the "Listening to" status in the Discord desktop app."""
+
+    def __init__(self, client_id: str):
+        self._client_id = client_id
+        self._rpc: Presence | None = None
+
+    def show(self, track: Track, artwork: Artwork) -> None:
+        start = end = None
+        if track.position is not None and track.duration:
+            start = int(time.time() - track.position)
+            end = int(start + track.duration)
+        self._send(lambda rpc: rpc.update(
+            activity_type=ActivityType.LISTENING,
+            status_display_type=StatusDisplayType.DETAILS,
+            details=self._fit(track.title),
+            details_url=artwork.link,
+            state=self._fit(track.artist),
+            large_image=artwork.image,
+            large_text=self._fit(track.album),
+            start=start,
+            end=end,
+        ))
+
+    def clear(self) -> None:
+        self._send(lambda rpc: rpc.clear())
+
+    def close(self) -> None:
+        """Disconnect. Discord removes the status when this happens."""
+        rpc, self._rpc = self._rpc, None
+        if rpc is None:
+            return
+        try:
+            if rpc.sock_writer is not None:
+                rpc.sock_writer.close()
+                rpc.loop.run_until_complete(rpc.sock_writer.wait_closed())
+        except OSError:
+            pass
+        finally:
+            rpc.loop.close()
+
+    def _send(self, action) -> None:
+        try:
+            if self._rpc is None:
+                self._rpc = Presence(self._client_id, connection_timeout=5,
+                                     response_timeout=5)
+                # Not rpc.connect(): it leaks an event loop on every attempt.
+                self._rpc.loop.run_until_complete(self._rpc.handshake())
+            action(self._rpc)
+        except InvalidID:
+            self.close()
+            raise BadClientID(f"Discord does not know the Application ID {self._client_id}.")
+        except ServerError as error:
+            # Discord is fine but refused this song, so retrying will not help.
+            print(f"Discord refused this update: {error}", flush=True)
+        except (PyPresenceException, OSError, ValueError) as error:
+            self.close()
+            raise DiscordUnavailable(str(error))
+
+    @staticmethod
+    def _fit(text: str | None) -> str | None:
+        """Discord only takes text of 2 to 128 characters."""
+        if not text:
+            return None
+        return text[:127] + "…" if len(text) > 128 else text.ljust(2, "\u200b")

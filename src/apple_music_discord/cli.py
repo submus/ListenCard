@@ -1,14 +1,56 @@
+from __future__ import annotations
+
+import argparse
 import platform
 import sys
 
-from .monitor import Monitor
+from .config import Config
+
+HELP_ID = """You need a Discord Application ID. This is a one-time step:
+  1. Open https://discord.com/developers/applications
+  2. Press New Application and name it "Apple Music" (the name shows in your status)
+  3. Copy the Application ID from the General Information page
+"""
+
+
+def get_client_id(config: Config, given: str | None) -> str:
+    saved = None if given else config.load()
+    if saved:
+        return saved
+    if given is None:
+        print(HELP_ID)
+        given = input("Paste the Application ID: ")
+    client_id = given.strip()
+    if not config.is_valid(client_id):
+        sys.exit("That is not an Application ID. It should be 17 to 20 digits.")
+    config.save(client_id)
+    return client_id
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(
+        prog="apple-music-discord",
+        description="Show your Apple Music song as your Discord status.")
+    parser.add_argument("--client-id", help="set or change the Discord Application ID")
+    parser.add_argument("--check", action="store_true",
+                        help="only print what Music reports, without using Discord")
+    args = parser.parse_args()
     if sys.platform != "darwin":
         sys.exit("apple-music-discord only works on a Mac.")
-    print("macOS", platform.mac_ver()[0], "| Python", platform.python_version())
+
+    from .app import App
+    from .discord import BadClientID, DiscordStatus
+    from .monitor import Monitor
+
     try:
-        Monitor().run()
-    except KeyboardInterrupt:
+        if args.check:
+            print("macOS", platform.mac_ver()[0], "| Python", platform.python_version())
+            Monitor().run()
+        else:
+            client_id = get_client_id(Config(), args.client_id)
+            print("Running. Press Ctrl+C to stop.", flush=True)
+            App(DiscordStatus(client_id)).run()
+    except BadClientID as error:
+        sys.exit(f"{error} Set the right one with --client-id.")
+    except (KeyboardInterrupt, EOFError):
         print("\nStopped.")

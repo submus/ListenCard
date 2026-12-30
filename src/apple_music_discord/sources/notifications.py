@@ -13,8 +13,8 @@ class NotificationSource:
     def __init__(self, on_change: Callable[[Track], None]):
         self._on_change = on_change
 
-    def run(self) -> None:
-        """Listen until Ctrl+C."""
+    def run(self, on_tick: Callable[[], None] = lambda: None) -> None:
+        """Listen until Ctrl+C, calling on_tick about twice a second."""
         from Foundation import (NSDate, NSDistributedNotificationCenter,
                                 NSOperationQueue, NSRunLoop)
 
@@ -28,6 +28,7 @@ class NotificationSource:
             while True:
                 NSRunLoop.currentRunLoop().runUntilDate_(
                     NSDate.dateWithTimeIntervalSinceNow_(0.5))
+                on_tick()
         finally:
             center.removeObserver_(observer)
 
