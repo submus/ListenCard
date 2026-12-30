@@ -26,7 +26,7 @@ The Windows version is new and hasn't been tested with real music yet. Please re
 
 ## Good to know
 
-- On the card, the title, artist and album art open Apple Music. Other people also see two buttons, Play on Apple Music and Find on Spotify. Discord doesn't show you the buttons on your own card.
+- On the card, the title, artist and album art open Apple Music. Other people also see two buttons, Play on Apple Music and Play on Spotify. The second one opens a search if the exact song wasn't found. Discord doesn't show you the buttons on your own card.
 - Closing the window doesn't stop the app. Use the purple note icon in the menu bar, or near the clock on Windows, to open it again or quit.
 - It can't see songs playing on your phone.
-- To find album art, it sends the song title, artist and album to Apple's public iTunes search.
+- To find album art, it sends the song title, artist and album to Apple's public iTunes search and to ListenBrainz, a free music database. It checks the Spotify link with Spotify.

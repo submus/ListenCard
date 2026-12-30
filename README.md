@@ -20,7 +20,7 @@
 Discord does this for Spotify, but not for Apple Music. This little app fills the gap:
 
 - 🎵 Your song, artist, album art and a progress bar on your Discord profile
-- ▶️ Buttons that let friends open the song in Apple Music or find it on Spotify
+- ▶️ Buttons that let friends open the song in Apple Music or Spotify
 - 🙈 One click to stop sharing whenever you like
 - 🚀 Starts by itself at login, if you want it to
 
@@ -71,7 +71,8 @@ Discord hides them from you. Your friends can see them.
 
 **What does the app send, and where?**
 Your song goes to Discord. To find the album art and links, the app also sends the song
-title, artist and album to Apple's public iTunes search.
+title, artist and album to Apple's public iTunes search and to ListenBrainz, a free music
+database. It then checks the Spotify link with Spotify. No account is used for any of this.
 
 ## TODO
 
@@ -113,6 +114,7 @@ either this or the app, because only one copy runs at a time.
 | `sources/windows.py` | `WindowsMediaSource`: asks Windows what Apple Music is playing |
 | `sources/notifications.py` | `NotificationSource`: hears when Music on a Mac changes song |
 | `artwork.py` | `ArtworkFinder`: finds album art and links |
+| `spotify.py` | `SpotifyFinder`: finds the same song on Spotify |
 | `discord.py` | `DiscordStatus`: sets and clears the status |
 | `app.py` | `App`: keeps Discord the same as Music |
 | `config.py` | `Config`: remembers the Application ID |

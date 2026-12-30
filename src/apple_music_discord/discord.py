@@ -96,6 +96,7 @@ class DiscordStatus:
         """Up to two buttons. Discord shows them to other people, not to you."""
         words = urllib.parse.quote(f"{track.title} {track.artist or ''}".strip(), safe="")
         buttons = [("Play on Apple Music", artwork.link),
+                   ("Play on Spotify", artwork.spotify_link) if artwork.spotify_link else
                    ("Find on Spotify", f"https://open.spotify.com/search/{words}")]
         return [{"label": label, "url": url} for label, url in buttons
                 if url and len(url) <= cls.MAX_BUTTON_LINK] or None
