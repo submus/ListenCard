@@ -176,8 +176,8 @@ class DiscordStatusTests(unittest.TestCase):
                          ("https://song", "https://artist"))
         self.assertEqual(full["assets"], {
             "large_image": "https://img", "large_text": SONG.album,
-            "large_url": "https://album",
-            "small_image": DiscordStatus.ICON, "small_text": "Apple Music"})
+            "large_url": "https://album"})
+        self.assertEqual(full["name"], "Music")
         self.assertEqual(full["buttons"], [
             {"label": "Play on Apple Music", "url": "https://song"},
             {"label": "Find on Spotify", "url": "https://open.spotify.com/search/"
