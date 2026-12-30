@@ -9,7 +9,6 @@ import tempfile
 import threading
 import time
 import unittest
-from multiprocessing.connection import Listener
 from pathlib import Path
 from unittest import mock
 
@@ -83,15 +82,47 @@ class SocketDiscord(FakeDiscord):
 
 
 class PipeDiscord(FakeDiscord):
-    """Windows: a named pipe."""
+    """Windows: a named pipe, with a few copies waiting for clients like the real one."""
+
+    PIPE = r"\\.\pipe\discord-ipc-0"
 
     def _open(self, folder):
-        self.server = Listener(r"\\.\pipe\discord-ipc-0", "AF_PIPE")
+        self.stopped = threading.Event()
+        self.waiting = threading.Barrier(5)
+        self.threads = [threading.Thread(target=self._serve, daemon=True) for _ in range(4)]
+        for thread in self.threads:
+            thread.start()
+        self.waiting.wait(5)
 
-    def _next_client(self):
-        return self.server.accept()
+    def _accept(self):
+        pass  # each thread below takes its own clients
+
+    def _serve(self):
+        import _winapi
+        from multiprocessing.connection import PipeConnection
+
+        first = True
+        while not self.stopped.is_set():
+            handle = _winapi.CreateNamedPipe(
+                self.PIPE, _winapi.PIPE_ACCESS_DUPLEX | _winapi.FILE_FLAG_OVERLAPPED,
+                _winapi.PIPE_TYPE_MESSAGE | _winapi.PIPE_READMODE_MESSAGE | _winapi.PIPE_WAIT,
+                _winapi.PIPE_UNLIMITED_INSTANCES, 8192, 8192, 0, _winapi.NULL)
+            if first:
+                self.waiting.wait(5)
+                first = False
+            with PipeConnection(handle) as client, contextlib.suppress(OSError):
+                connecting = _winapi.ConnectNamedPipe(handle, overlapped=True)
+                while _winapi.WaitForSingleObject(connecting.event, 50):
+                    if self.stopped.is_set():
+                        connecting.cancel()
+                        break
+                else:
+                    self._talk(client)
 
     def _receive(self, client):
+        while not client.poll(0.05):
+            if self.stopped.is_set():
+                raise EOFError
         data = client.recv_bytes()
         return struct.unpack("<I", data[:4])[0], json.loads(data[8:])
 
@@ -99,9 +130,9 @@ class PipeDiscord(FakeDiscord):
         client.send_bytes(data)
 
     def stop(self):
-        self.server.close()
-        for client in self.clients:
-            client.close()
+        self.stopped.set()
+        for thread in self.threads:
+            thread.join(5)
 
 
 class DiscordStatusTests(unittest.TestCase):
