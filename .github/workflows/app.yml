@@ -4,6 +4,7 @@ name: App
 # a draft release with the downloads, to check and publish by hand.
 on:
   pull_request:
+    paths-ignore: ["**.md", "docs/**"]
   push:
     branches: [main]
     paths: [pyproject.toml]
