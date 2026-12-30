@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import argparse
 import io
-import subprocess
 import sys
 import threading
 
-import pystray
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QIcon, QPixmap
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
+from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
 from .app import App
 from .artwork import ArtworkFinder, user_region
@@ -16,150 +18,209 @@ from .discord import DiscordStatus
 from .icon import draw_icon
 from .lock import SingleInstance
 from .sources import NotificationSource
+from .status import Status
+from .window import StatusWindow
 
 NAME = "Apple Music Discord"
+CHANNEL = "io.github.submus.apple-music-discord"  # how a second copy finds the first
 IS_MAC = sys.platform == "darwin"
 
 
-class TrayApp:
-    """The app: an icon with a menu, and a thread that keeps Discord up to date."""
+class Worker(QObject):
+    """Keeps Discord up to date on its own thread, and reports with signals."""
 
-    def __init__(self, app: App | None = None, autostart=None):
-        self._app = app or App(DiscordStatus(Config().load()),
-                              artwork=ArtworkFinder(user_region()),
-                              on_message=self._on_message)
-        self._autostart = autostart or create_autostart()
-        self.message = "Starting..."
+    status = Signal(object)
+    picture = Signal(bytes)
+
+    def __init__(self):
+        super().__init__()
+        self._artwork = ArtworkFinder(user_region())
+        self._picture_url = None
         self._stopping = threading.Event()
-        self._worker = threading.Thread(target=self._work, daemon=True)
+        self._thread = threading.Thread(target=self._work, daemon=True)
+        self.app = App(DiscordStatus(Config().load()), artwork=self._artwork,
+                       on_status=self._on_status)
         self.failed = False
-        self._icon = pystray.Icon("apple-music-discord", draw_icon(64), NAME, self._menu())
 
-    def run(self, welcome: bool = True, seconds: float | None = None) -> None:
-        """Show the icon until the person quits, or for some seconds in a test."""
-        listener = NotificationSource(self._app.on_change) if IS_MAC else None
-        if listener:
-            listener.start()
-        if seconds:
-            timer = threading.Timer(seconds, lambda: self._on_main(self._icon.stop))
-            timer.daemon = True
-            timer.start()
-        self._icon.run(setup=lambda icon: self._ready(welcome))
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
         self._stopping.set()
-        self._worker.join(timeout=3)
-        if listener:
-            listener.stop()
-
-    def _menu(self) -> pystray.Menu:
-        item = pystray.MenuItem
-        return pystray.Menu(
-            item(lambda _: self.message, None, enabled=False),
-            pystray.Menu.SEPARATOR,
-            item("Show my song on Discord", self._toggle_sharing,
-                 checked=lambda _: self._app.sharing),
-            item("Start at login", self._toggle_autostart,
-                 checked=lambda _: self._autostart.is_on()),
-            pystray.Menu.SEPARATOR,
-            item("Quit", lambda icon: icon.stop()),
-        )
-
-    def _ready(self, welcome: bool) -> None:
-        self._on_main(self._show)
-        self._worker.start()
-        if welcome:
-            place = "menu bar" if IS_MAC else "taskbar, near the clock"
-            self._notify(f"Running. Look for the note icon in your {place}.")
-
-    def _show(self) -> None:
-        self._icon.visible = True
-        if IS_MAC:
-            self._sharpen()
-
-    def _sharpen(self) -> None:
-        """pystray draws the icon at low resolution, which looks blurry on a Mac."""
-        import AppKit
-        import Foundation
-
-        data = io.BytesIO()
-        draw_icon(54).save(data, "png")
-        png = data.getvalue()
-        image = AppKit.NSImage.alloc().initWithData_(
-            Foundation.NSData.dataWithBytes_length_(png, len(png)))
-        image.setSize_((18, 18))
-        self._icon._status_item.button().setImage_(image)
+        if self._thread.is_alive():
+            self._thread.join(timeout=3)
 
     def _work(self) -> None:
         while not self._stopping.wait(0.5):
             try:
-                self._app.on_tick()
+                self.app.on_tick()
             except Exception as error:  # keep the app alive, and say what is wrong
                 self.failed = True
-                self._on_message(f"Problem: {error}")
-        self._app.close()
+                self.status.emit(Status(f"Problem: {error}"))
+        self.app.close()
 
-    def _on_message(self, message: str) -> None:
-        if message == self.message:
-            return
-        self.message = message if len(message) <= 80 else message[:79] + "…"
-        self._on_main(self._icon.update_menu)
+    def _on_status(self, status: Status) -> None:
+        self.status.emit(status)
+        url = status.artwork.image
+        if url != self._picture_url:
+            data = self._artwork.download(url) if url else b""
+            self._picture_url = url if data or not url else None  # try again if it failed
+            self.picture.emit(data)
 
-    def _toggle_sharing(self) -> None:
-        self._app.sharing = not self._app.sharing
 
-    def _toggle_autostart(self) -> None:
+class TrayApp(QObject):
+    """The app: an icon with a menu, and a small window."""
+
+    def __init__(self, worker: Worker | None = None, autostart=None):
+        super().__init__()
+        self._worker = worker or Worker()
+        self._autostart = autostart or create_autostart()
+        self.message = "Starting..."
+        self.window = StatusWindow(NAME)
+        self.window.sharing_changed.connect(self._set_sharing)
+        self.window.autostart_changed.connect(self._set_autostart)
+        self._build_menu()
+        self._worker.status.connect(self._show_status)
+        self._worker.picture.connect(self.window.cover.set_picture)
+        self._show_status(Status(self.message))
+        self._refresh_settings()
+
+    @property
+    def failed(self) -> bool:
+        return self._worker.failed
+
+    def run(self, show_window: bool = True, seconds: float | None = None) -> None:
+        """Run until the person quits, or for some seconds in a test."""
+        qt = QApplication.instance()
+        listener = NotificationSource(self._worker.app.on_change) if IS_MAC else None
+        if listener:
+            listener.start()
+        self._listen_for_second_copy()
+        self.icon.show()
+        if show_window:
+            self.open_window()
+        if IS_MAC:  # opening the app again only activates the running copy
+            QTimer.singleShot(3000, lambda: qt.applicationStateChanged.connect(self._activated))
+        if seconds:
+            QTimer.singleShot(int(seconds * 1000), qt.quit)
+        self._worker.start()
+        qt.exec()
+        self.icon.hide()
+        self._worker.stop()
+        if listener:
+            listener.stop()
+
+    def open_window(self) -> None:
+        self._refresh_settings()
+        self.window.showNormal()
+        if IS_MAC:  # an app without a Dock icon does not come to the front by itself
+            import AppKit
+            AppKit.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+        self.window.raise_()
+        self.window.activateWindow()
+
+    def _build_menu(self) -> None:
+        self.menu = QMenu()
+        self._line = self.menu.addAction("")
+        self._line.setEnabled(False)
+        self.menu.addSeparator()
+        self.menu.addAction("Open window", self.open_window)
+        self._sharing = QAction("Show my song on Discord", self.menu, checkable=True)
+        self._sharing.triggered.connect(self._set_sharing)
+        self._login = QAction("Start at login", self.menu, checkable=True)
+        self._login.triggered.connect(self._set_autostart)
+        self.menu.addActions([self._sharing, self._login])
+        self.menu.addSeparator()
+        self.menu.addAction("Quit", QApplication.quit)
+        self.icon = QSystemTrayIcon(make_icon())
+        self.icon.setToolTip(NAME)
+        self.icon.setContextMenu(self.menu)
+        self.icon.activated.connect(self._icon_clicked)
+
+    def _icon_clicked(self, reason) -> None:
+        # On a Mac, a click opens the menu instead.
+        if not IS_MAC and reason == QSystemTrayIcon.ActivationReason.Trigger:
+            self.open_window()
+
+    def _activated(self, state) -> None:
+        if state == Qt.ApplicationState.ApplicationActive and not self.window.isVisible():
+            self.open_window()
+
+    def _show_status(self, status: Status) -> None:
+        self.message = status.message
+        short = status.message if len(status.message) <= 80 else status.message[:79] + "…"
+        self._line.setText(short.replace("&", "&&"))  # a single & marks a shortcut key
+        self.window.show_status(status)
+
+    def _refresh_settings(self) -> None:
+        sharing, login = self._worker.app.sharing, self._autostart.is_on()
+        self._sharing.setChecked(sharing)
+        self._login.setChecked(login)
+        self.window.show_settings(sharing, login)
+
+    def _set_sharing(self, on: bool) -> None:
+        self._worker.app.sharing = on
+        self._refresh_settings()
+
+    def _set_autostart(self, on: bool) -> None:
         try:
-            if self._autostart.is_on():
-                self._autostart.turn_off()
-            else:
-                self._autostart.turn_on()
+            self._autostart.turn_on() if on else self._autostart.turn_off()
         except (AutostartError, OSError) as error:
-            self._notify(str(error))
+            show_alert(str(error))
+        self._refresh_settings()
 
-    def _notify(self, text: str) -> None:
-        try:
-            self._icon.notify(text, NAME)
-        except (OSError, subprocess.SubprocessError):
-            pass  # the icon still works without it
+    def _listen_for_second_copy(self) -> None:
+        QLocalServer.removeServer(CHANNEL)
+        self._server = QLocalServer(self)
+        self._server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+        self._server.newConnection.connect(self._second_copy)
+        self._server.listen(CHANNEL)
 
-    @staticmethod
-    def _on_main(action) -> None:
-        """macOS only allows changes to the menu on the main thread."""
-        if IS_MAC:
-            from PyObjCTools import AppHelper
-            AppHelper.callAfter(action)
-        else:
-            action()
+    def _second_copy(self) -> None:
+        self._server.nextPendingConnection().deleteLater()
+        self.open_window()
+
+
+def make_icon() -> QIcon:
+    data = io.BytesIO()
+    draw_icon(128).save(data, "png")
+    pixmap = QPixmap()
+    pixmap.loadFromData(data.getvalue())
+    return QIcon(pixmap)
 
 
 def show_alert(text: str) -> None:
-    if IS_MAC:
-        subprocess.run(["osascript", "-e", "on run argv", "-e",
-                        'display alert (item 1 of argv) message (item 2 of argv)',
-                        "-e", "end run", NAME, text], capture_output=True)
-    else:
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(None, text, NAME, 0x40)
+    QMessageBox.information(None, NAME, text)
+
+
+def ask_running_copy_to_open() -> bool:
+    socket = QLocalSocket()
+    socket.connectToServer(CHANNEL)
+    return socket.waitForConnected(1000)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog=NAME)
-    parser.add_argument("--at-login", action="store_true", help="start without a message")
+    parser.add_argument("--at-login", action="store_true", help="start without the window")
     parser.add_argument("--self-test", action="store_true",
                         help="run for a few seconds with no music, and fail if anything goes wrong")
     args = parser.parse_args()
+    qt = QApplication(sys.argv[:1])
+    qt.setApplicationName(NAME)
+    qt.setWindowIcon(make_icon())
+    qt.setQuitOnLastWindowClosed(False)
     lock = SingleInstance()
     if not lock.acquire():
-        if not args.at_login:
-            show_alert("It is already running. Look for its icon, or if you started it "
-                       "with the terminal command, stop that first (--login off).")
+        if not args.at_login and not ask_running_copy_to_open():
+            show_alert("The terminal command is already running. Stop it first, "
+                       "with Ctrl+C or --login off.")
         sys.exit(1 if args.self_test else 0)
     if IS_MAC:
         import AppKit
         AppKit.NSApplication.sharedApplication().setActivationPolicy_(
             AppKit.NSApplicationActivationPolicyAccessory)  # no Dock icon
     tray = TrayApp()
-    tray.run(welcome=not (args.at_login or args.self_test),
-             seconds=10 if args.self_test else None)
+    tray.run(show_window=not args.at_login, seconds=10 if args.self_test else None)
     lock.release()
     if args.self_test and (tray.failed or tray.message != "Nothing playing."):
         sys.exit(f"Self-test failed: {tray.message}")

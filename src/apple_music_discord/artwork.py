@@ -70,6 +70,14 @@ class ArtworkFinder:
                       f"(stores: {', '.join(self._stores)})", flush=True)
         return self._found[key]
 
+    def download(self, url: str) -> bytes:
+        """Return the picture itself, or nothing if that fails."""
+        try:
+            with urllib.request.urlopen(url, timeout=5, context=self._ssl) as reply:
+                return reply.read()
+        except (OSError, ValueError):
+            return b""
+
     def _look_up(self, track: Track) -> Artwork:
         searches = [("song", self._GUESTS.sub("", track.title or ""))]
         if track.album:
