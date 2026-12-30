@@ -145,3 +145,5 @@ makes a draft release with the downloads. Only you can see it until you publish 
 ---
 
 This is a fan project. It is not made by or connected to Apple, Discord or Spotify.
+
+The code is free to use and change under the [MIT license](LICENSE).
