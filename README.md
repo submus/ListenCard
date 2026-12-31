@@ -1,26 +1,29 @@
-<h1 align="center">🎧 ListenCard</h1>
+<h1>🎧 ListenCard</h1>
 
-<p align="center"><b>for Apple Music</b></p>
-
-<p align="center">
-  Show your friends what you're playing in Apple Music, right on your Discord profile.<br>
+<p><b>for Apple Music</b>
+  
+  Show what your you're playing in Apple Music, right on your Discord profile.<br>
   For Mac and Windows.
 </p>
 
-<p align="center">
+<p>
   <a href="https://github.com/submus/listencard/releases/latest"><b>Download the app</b></a>
 </p>
 
-<p align="center">
+<p>
   <img src="docs/window.png" width="380" alt="The app window with a song, its progress and two settings">
 </p>
 
 Discord does this for Spotify, but not for Apple Music. This little app fills the gap:
 
-- 🎵 Your song, artist, album art and a progress bar on your Discord profile
-- ▶️ Buttons that let friends open the song in Apple Music or Spotify
-- 🙈 One click to stop sharing whenever you like
-- 🚀 Starts by itself at login, if you want it to
+- Your song, artist, album art and a progress bar on your Discord profile
+- Buttons that let friends open the song in Apple Music or Spotify
+- One click to stop sharing whenever you like
+- Starts by itself at login, if you want it to
+
+### Website
+
+https://submus.github.io/ListenCard/
 
 ## Get started
 
@@ -50,7 +53,8 @@ That's it! Your song should show on your Discord profile within a few seconds. Y
 close the window, and the app keeps running behind the purple headphones icon in your menu bar,
 or near the clock on Windows. Use that icon to open the window again or to quit.
 
-## Questions
+<details>
+  <summary><h2>Questions</h2></summary>
 
 **Why does my computer warn me about the app?**
 Apple and Microsoft show a warning for apps without a paid developer certificate, and
@@ -71,6 +75,7 @@ Discord hides them from you. Your friends can see them.
 Your song goes to Discord. To find the album art and links, the app also sends the song
 title, artist and album to Apple's public iTunes search and to ListenBrainz, a free music
 database. It then checks the Spotify link with Spotify. No account is used for any of this.
+</details>
 
 ## TODO
 
