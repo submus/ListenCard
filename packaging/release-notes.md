@@ -1,5 +1,10 @@
 Shows the song you're playing in Apple Music as your Discord status, with the artist, album art and a progress bar. It is not made by Apple or Discord.
 
+## New in this version
+
+- Sharing stays off after a restart if you turned it off.
+- Safer handling of song titles, links and album art.
+
 ## Download
 
 | Your computer | File |

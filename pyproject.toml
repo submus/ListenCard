@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "listencard"
-version = "0.7.0"
+version = "0.7.1"
 description = "Show the song playing in Apple Music as your Discord status"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 app = ["PySide6-Essentials>=6.8,<7", "pillow"]
+build = ["pyinstaller>=6.11,<7", "setuptools>=61"]
 
 [project.scripts]
 listencard = "listencard.cli:main"

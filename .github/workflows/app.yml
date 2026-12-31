@@ -32,7 +32,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: pip install ".[app]" "pyinstaller>=6.11,<7"
+      # Exact, checked versions, so a bad new release of a package can't get into the app.
+      - run: pip install --require-hashes -r packaging/requirements.txt
+      - run: pip install --no-deps --no-build-isolation .
       - run: python -m unittest discover tests
       - run: pyinstaller --noconfirm packaging/app.spec
       - name: Start the built app (Mac)

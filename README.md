@@ -1,8 +1,11 @@
 <h1>🎧 ListenCard</h1>
 
-<p><b>for Apple Music</b>
-  
-  Show what your you're playing in Apple Music, right on your Discord profile.<br>
+<p>
+  <b>for Apple Music</b>
+</p>
+
+<p>
+  Show what you're playing in Apple Music, right on your Discord profile.<br>
   For Mac and Windows.
 </p>
 
@@ -120,7 +123,8 @@ either this or the app, because only one copy runs at a time.
 | `spotify.py` | `SpotifyFinder`: finds the same song on Spotify |
 | `discord.py` | `DiscordStatus`: sets and clears the status |
 | `app.py` | `App`: keeps Discord the same as Music |
-| `config.py` | `Config`: remembers the Application ID |
+| `web.py` | `Web`: reads from the web, only over HTTPS |
+| `config.py` | `Config`: remembers the Application ID and if sharing is off |
 | `status.py` | `Status`: what the app is doing now |
 | `tray.py` | `TrayApp`: the icon and its menu, and `Worker`: runs `App` in the background |
 | `window.py` | `StatusWindow`: the small window |
@@ -134,14 +138,16 @@ either this or the app, because only one copy runs at a time.
 ### Tests and builds
 
 ```
-python3 -m venv .venv
-.venv/bin/pip install ".[app]" pyinstaller
+python3.13 -m venv .venv
+.venv/bin/pip install --require-hashes -r packaging/requirements.txt
+.venv/bin/pip install --no-deps .
 .venv/bin/python -m unittest discover tests
 .venv/bin/python -m listencard.tray     # run the app from source
 .venv/bin/pyinstaller packaging/app.spec         # build it into dist/
 ```
 
-GitHub builds the app for every pull request. To make a release, change the version in
+GitHub builds the app for every pull request. The app is built with the exact
+versions in `packaging/requirements.txt`. To make a release, change the version in
 `pyproject.toml` and update `packaging/release-notes.md`. Once that is on main, GitHub
 makes a draft release with the downloads. Only you can see it until you publish it.
 

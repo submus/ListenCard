@@ -93,6 +93,8 @@ class App:
                         and self._clock() < self._next_refresh):
                     return
                 artwork = self._artwork.find(track)
+                if not self._sharing:  # turned off during the search
+                    return
                 if track.position is not None:
                     # The song kept playing during the search.
                     track = replace(track, position=self._clock() - started)
