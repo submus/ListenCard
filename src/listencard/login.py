@@ -68,4 +68,4 @@ class LoginItem:
 
     @staticmethod
     def _launchctl(*args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["launchctl", *args], capture_output=True, text=True)
+        return subprocess.run(["/bin/launchctl", *args], capture_output=True, text=True)

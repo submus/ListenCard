@@ -32,14 +32,16 @@ class Worker(QObject):
     status = Signal(object)
     picture = Signal(bytes)
 
-    def __init__(self):
+    def __init__(self, config: Config | None = None):
         super().__init__()
+        self._config = config or Config()
         self._artwork = ArtworkFinder(user_region())
         self._picture_url = None
         self._stopping = threading.Event()
         self._thread = threading.Thread(target=self._work, daemon=True)
-        self.app = App(DiscordStatus(Config().load()), artwork=self._artwork,
+        self.app = App(DiscordStatus(self._config.load()), artwork=self._artwork,
                        on_status=self._on_status)
+        self.app.sharing = self._config.sharing
         self.failed = False
 
     def start(self) -> None:
@@ -49,6 +51,10 @@ class Worker(QObject):
         self._stopping.set()
         if self._thread.is_alive():
             self._thread.join(timeout=3)
+
+    def set_sharing(self, on: bool) -> None:
+        self.app.sharing = on
+        self._config.sharing = on  # so it stays off after a restart
 
     def _work(self) -> None:
         while not self._stopping.wait(0.5):
@@ -159,7 +165,10 @@ class TrayApp(QObject):
         self.window.show_settings(sharing, login)
 
     def _set_sharing(self, on: bool) -> None:
-        self._worker.app.sharing = on
+        try:
+            self._worker.set_sharing(on)
+        except OSError as error:
+            show_alert(f"This setting could not be saved: {error}")
         self._refresh_settings()
 
     def _set_autostart(self, on: bool) -> None:

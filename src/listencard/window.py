@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import time
 
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
@@ -63,7 +64,8 @@ class Line(QLabel):
 
     def set_full_text(self, text: str | None) -> None:
         self._full = text or ""
-        self.setToolTip(self._full)
+        # Tooltips read HTML, so a song title could otherwise load a picture from anywhere.
+        self.setToolTip(f"<span>{html.escape(self._full)}</span>" if self._full else "")
         self._fit()
 
     def resizeEvent(self, event) -> None:

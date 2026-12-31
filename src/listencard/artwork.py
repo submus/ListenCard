@@ -2,17 +2,14 @@ from __future__ import annotations
 
 import json
 import re
-import ssl
 import sys
 import unicodedata
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass, replace
-
-import certifi
 
 from .spotify import SpotifyFinder
 from .track import Track
+from .web import Web
 
 
 @dataclass(frozen=True)
@@ -55,10 +52,8 @@ class ArtworkFinder:
         self._stores = list(dict.fromkeys(
             store.upper() for store in (region, *self.OTHER_STORES) if store))
         self._found: dict[tuple, Artwork] = {}
-        # A packaged app cannot rely on finding the certificates of the system.
-        self._ssl = ssl.create_default_context()
-        self._ssl.load_verify_locations(certifi.where())
-        self._spotify = SpotifyFinder(self._ssl, self._plain)
+        self._web = Web()
+        self._spotify = SpotifyFinder(self._web, self._plain)
 
     def find(self, track: Track) -> Artwork:
         """Return the artwork, or an empty Artwork if there is none."""
@@ -79,8 +74,7 @@ class ArtworkFinder:
     def download(self, url: str) -> bytes:
         """Return the picture itself, or nothing if that fails."""
         try:
-            with urllib.request.urlopen(url, timeout=5, context=self._ssl) as reply:
-                return reply.read()
+            return self._web.get(url, timeout=5)
         except (OSError, ValueError):
             return b""
 
@@ -99,9 +93,7 @@ class ArtworkFinder:
     def _search(self, term: str, entity: str, store: str) -> list[dict]:
         query = urllib.parse.urlencode({"term": term, "media": "music", "entity": entity,
                                         "country": store, "limit": 25})
-        with urllib.request.urlopen(f"{self.URL}?{query}", timeout=5,
-                                    context=self._ssl) as reply:
-            return json.load(reply).get("results", [])
+        return json.loads(self._web.get(f"{self.URL}?{query}", timeout=5)).get("results", [])
 
     @classmethod
     def choose(cls, track: Track, results: list[dict]) -> Artwork:

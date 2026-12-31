@@ -20,6 +20,7 @@ from listencard.discord import (BadClientID, DiscordStatus,
 from listencard.sources import SourceError
 from listencard.spotify import SpotifyFinder
 from listencard.track import Track
+from listencard.web import Web
 
 SONG = Track("playing", "Fine China", "Future & Juice WRLD", "WRLD ON DRUGS", 141.0, 10.0)
 
@@ -252,6 +253,14 @@ class AppTests(unittest.TestCase):
         self.tick()
         self.assertEqual(self.discord.show.call_args[0][0].position, 14.0)
 
+    def test_turning_sharing_off_during_the_search_sends_nothing(self):
+        def search(track):
+            self.app.sharing = False
+            return Artwork()
+        self.app._artwork.find.side_effect = search
+        self.tick()
+        self.discord.show.assert_not_called()
+
     def test_seeking_sends_again(self):
         self.tick()
         self.play(self.at(90.0))
@@ -368,7 +377,38 @@ class ArtworkTests(unittest.TestCase):
             self.assertEqual(ArtworkFinder().find(SONG), Artwork())
 
 
+class WebTests(unittest.TestCase):
+    def reply(self, url="https://b", data=b"ok"):
+        reply = mock.MagicMock(url=url)
+        reply.__enter__.return_value = reply
+        reply.read.side_effect = io.BytesIO(data).read
+        return mock.patch("urllib.request.urlopen", return_value=reply)
+
+    def test_reads_only_https(self):
+        with self.reply() as urlopen:
+            self.assertEqual(Web().get("https://a", 1), b"ok")
+            for url in ("http://a", "file:///etc/hosts"):
+                with self.assertRaises(ValueError):
+                    Web().get(url, 1)
+        self.assertEqual(urlopen.call_count, 1)
+
+    def test_refuses_a_redirect_to_http_and_a_huge_reply(self):
+        for reply in (self.reply(url="http://b"), self.reply(data=b"x" * 11)):
+            with reply, mock.patch.object(Web, "MAX_BYTES", 10):
+                with self.assertRaises(ValueError):
+                    Web().get("https://a", 1)
+
+
 class ConfigTests(unittest.TestCase):
+    def test_remembers_that_sharing_is_off(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a/client_id"
+            self.assertTrue(Config(path).sharing)
+            Config(path).sharing = False
+            self.assertFalse(Config(path).sharing)
+            Config(path).sharing = True
+            self.assertTrue(Config(path).sharing)
+
     def test_remembers_the_id(self):
         with tempfile.TemporaryDirectory() as folder:
             config = Config(Path(folder) / "a/client_id")

@@ -24,7 +24,7 @@ end tell
 
     def read(self) -> Track:
         try:
-            run = subprocess.run(["osascript", "-e", self.SCRIPT],
+            run = subprocess.run(["/usr/bin/osascript", "-e", self.SCRIPT],
                                  capture_output=True, text=True,
                                  timeout=self.TIMEOUT)
         except subprocess.TimeoutExpired:

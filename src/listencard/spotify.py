@@ -2,12 +2,11 @@ from __future__ import annotations
 
 import json
 import re
-import ssl
 import urllib.parse
-import urllib.request
 from typing import Callable
 
 from .track import Track
+from .web import Web
 
 
 class SpotifyFinder:
@@ -23,8 +22,8 @@ class SpotifyFinder:
     MAX_CHECKS = 3
     _ID = re.compile(r"[A-Za-z0-9]{22}")
 
-    def __init__(self, context: ssl.SSLContext, plain: Callable[[str | None], str]):
-        self._ssl = context
+    def __init__(self, web: Web, plain: Callable[[str | None], str]):
+        self._web = web
         self._plain = plain  # reduces a title, so small differences do not matter
 
     def find(self, track: Track) -> str | None:
@@ -49,8 +48,5 @@ class SpotifyFinder:
         return [i for i in dict.fromkeys(ids) if self._ID.fullmatch(i)]
 
     def _get(self, url: str, values: dict):
-        request = urllib.request.Request(f"{url}?{urllib.parse.urlencode(values)}",
-                                         headers={"User-Agent": "now-playing-card/1.0"})
-        with urllib.request.urlopen(request, timeout=self.TIMEOUT,
-                                    context=self._ssl) as reply:
-            return json.load(reply)
+        return json.loads(self._web.get(f"{url}?{urllib.parse.urlencode(values)}",
+                                        timeout=self.TIMEOUT))
