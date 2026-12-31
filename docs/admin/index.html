@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - ListenCard</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1e1040">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@600;700&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+  .brand img { width: 36px; height: 36px; }
+  .total { margin-top: 24px; font: 700 clamp(72px, 14vw, 128px)/1 Gabarito, sans-serif; color: var(--yellow); }
+  .files div { padding: 24px; border-radius: 18px; background: var(--panel); }
+  .files h2 { font-size: 24px; }
+  .files b { display: block; margin-top: 8px; font: 700 40px/1 Gabarito, sans-serif; }
+  table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+  th, td { padding: 12px 0; border-bottom: 1px solid #54428a; text-align: left; }
+  th:last-child, td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .files div p { padding: 8px 0 0; }
+  .code { margin-top: 56px; }
+  form { display: grid; gap: 14px; max-width: 380px; }
+  form[hidden] { display: none; }
+  label { margin-top: 10px; font-weight: 600; }
+  input { min-height: 52px; padding: 8px 16px; border: 2px solid #54428a; border-radius: 14px; background: var(--panel); color: inherit; font: inherit; }
+  input:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+  button { font: inherit; cursor: pointer; }
+  .note { margin-top: 24px; font-size: 15px; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <header><a class="brand" href="../"><img src="../icon.svg" alt="">ListenCard</a></header>
+</div>
+
+<section>
+  <div class="wrap">
+    <form id="login">
+      <h1>Admin</h1>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required autofocus>
+      <button class="button main">Open</button>
+      <noscript><p class="lead">This page needs JavaScript.</p></noscript>
+    </form>
+    <p class="lead" id="status" role="status"></p>
+    <div id="numbers" hidden>
+      <h1>App downloads</h1>
+      <p class="total" id="total"></p>
+      <div class="files">
+        <div><h2>Mac with Apple silicon</h2><b data-file="ListenCard-Mac-Apple-silicon.zip"></b></div>
+        <div><h2>Mac with Intel</h2><b data-file="ListenCard-Mac-Intel.zip"></b></div>
+        <div><h2>Windows</h2><b data-file="ListenCard-Windows.exe"></b></div>
+      </div>
+      <h2>By version</h2>
+      <table>
+        <thead><tr><th scope="col">Version</th><th scope="col">Published</th><th scope="col">Downloads</th></tr></thead>
+        <tbody id="versions"></tbody>
+      </table>
+      <p class="note">GitHub counts every download, including repeats and your own tests.</p>
+      <h2 class="code">Code downloads (git clones)</h2>
+      <div class="files">
+        <div><h2>All clones</h2><b id="clones"></b><p id="since"></p></div>
+        <div><h2>Different people or machines</h2><b id="cloners"></b><p>Last 14 days</p></div>
+      </div>
+      <p class="note">Automatic builds and bots can count as clones too. GitHub doesn't give a number for Download ZIP.</p>
+      <p class="note">Updated <span id="updated"></span>. The numbers refresh about every 6 hours.</p>
+    </div>
+  </div>
+</section>
+
+<script src="script.js"></script>
+</body>
+</html>

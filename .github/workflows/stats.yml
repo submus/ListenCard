@@ -1,0 +1,44 @@
+name: Stats
+
+# Updates the numbers on the website's password-protected /admin page.
+# Needs two repository secrets: ADMIN_PASSWORD and TRAFFIC_TOKEN (a fine-grained
+# token for this repository only, with read access to Administration).
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    branches: [main]
+    paths: [.github/workflows/stats.yml, .github/scripts/stats.mjs]
+  workflow_dispatch:
+    inputs:
+      start_over:
+        description: Start over (drops the saved numbers, needed after changing the password)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+
+jobs:
+  stats:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Fetches only the script: a checkout would count as a git clone and raise the number.
+      - run: |
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/$REPO/contents/.github/scripts/stats.mjs?ref=$GITHUB_SHA" > stats.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+      - run: node stats.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          START_OVER: ${{ inputs.start_over }}
